@@ -31,10 +31,10 @@ await writeFile(
 for (const dir of ['dist', 'protocol']) await cp(join(root, dir), join(app, dir), { recursive: true });
 // значок окна и панели задач лежит в корне пакета: окно берёт его по ROOT (карточка 150)
 await cp(join(root, 'desktop', 'icon', 'icon.png'), join(app, 'icon.png'));
-// Инструмент туннеля (UD-55) вшит в exe — той же функцией, что ставит его по согласию в npm-пакете:
+// Инструмент туннеля (UD-55) вшит в exe (ресурс viboard-tools) — той же функцией, что ставит его по согласию в npm-пакете:
 // версия и флаги в одном месте (dist/core/tunnel.js); на пустой системе не нужны ни Node, ни npm.
 const { installTunnelTool } = await import(pathToFileURL(join(app, 'dist', 'core', 'tunnel.js')).href);
-await installTunnelTool(join(app, 'tools'));
+await installTunnelTool(join(stage, 'viboard-tools'));
 
 await writeFile(
   join(stage, 'package.json'),
@@ -67,6 +67,18 @@ run(process.execPath, [
   '--win',
   'dir',
 ]);
+
+// Инструмент туннеля обязан быть в собранном приложении: без него exe уехал бы на пустую систему без инструмента.
+// electron-builder не копирует вложенные node_modules (не объявлены зависимостью), а из asar инструмент не запустить —
+// поэтому кладём его в resources сами, обычными файлами со стандартной раскладкой npm.
+const resources = join(unpacked, 'win-unpacked', 'resources');
+await rm(join(resources, 'viboard-tools'), { recursive: true, force: true });
+await cp(join(stage, 'viboard-tools'), join(resources, 'viboard-tools'), { recursive: true });
+const tool = join(resources, 'viboard-tools', 'node_modules', 'virunx', 'package.json');
+if (!existsSync(tool)) {
+  process.stderr.write('the tunnel tool is missing from the packed app (resources/viboard-tools)\n');
+  process.exit(1);
+}
 
 // 2) лаунчер — NSIS из desktop/cache/nsis (кладётся туда один раз из архивов electron-builder: nsis-3.0.4.1
 // и плагин WinShell из nsis-resources; архивы лежат рядом в desktop/cache).

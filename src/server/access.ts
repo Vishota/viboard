@@ -264,6 +264,13 @@ function toolView(tool: { state: TunnelTool['state']; source: TunnelTool['source
   return { state: tool.state, source: tool.source };
 }
 
+/** Вшитый клиент туннеля: в exe — ресурс приложения (viboard-tools рядом с app.asar), иначе — tools в пакете. */
+function bundledToolRoot(): string {
+  return typeof process.resourcesPath === 'string'
+    ? join(process.resourcesPath, 'viboard-tools')
+    : unpacked(join(ROOT, 'tools'));
+}
+
 /** Менеджер по стандартным путям: инструмент туннеля и устройства живут в папке настроек. */
 export interface TunnelSetup {
   toolRoots?: string[];
@@ -282,7 +289,7 @@ export function createAccessManager(
   const config = configDir();
   return new AccessManager({
     ...options,
-    toolRoots: options.toolRoots ?? [unpacked(join(ROOT, 'tools')), join(config, 'tools')],
+    toolRoots: options.toolRoots ?? [bundledToolRoot(), join(config, 'tools')],
     installDir: options.installDir ?? join(config, 'tools'),
     devicesFile: options.devicesFile ?? join(config, 'devices.json'),
   });
