@@ -5,7 +5,7 @@
 
 import { spawn, type ChildProcess } from 'node:child_process';
 import { existsSync, realpathSync } from 'node:fs';
-import { delimiter, join } from 'node:path';
+import { delimiter, join, sep } from 'node:path';
 import { readText } from './fs.js';
 import { randomCode } from './access.js';
 import type { TunnelTool } from './types.js';
@@ -43,40 +43,42 @@ export function findTunnelTool(roots: readonly string[]): FoundTool {
 
 /**
  * npm без PATH и оболочки — рядом с исполнимым файлом node: так работает и при сломанном PATH.
- * Windows и каталоги версий (nvm, fnm, volta) держат npm под bin; unix — в lib/node_modules;
+ * Windows и каталоги версий (nvm, fnm, volta) держат npm в node_modules; unix — в lib/node_modules;
  * Debian/Ubuntu — в share/nodejs. Последний довод — npm из PATH, по ссылке на его каталог.
+ * Найдено вживую: путь собирался с двойным node_modules, и без PATH npm не находился.
  */
 export function npmCandidates(): string[] {
   const nodeDir = join(process.execPath, '..');
-  const cli = (...parts: string[]): string => join(nodeDir, ...parts, NPM_CLI);
   const candidates = [
-    cli('node_modules'),
-    cli('..', 'lib', 'node_modules'),
-    cli('..', '..', 'lib', 'node_modules'),
-    cli('..', 'share', 'nodejs'),
-    cli('..', '..', 'share', 'nodejs'),
+    join(nodeDir, 'node_modules', NPM_CLI),
+    join(nodeDir, '..', 'lib', 'node_modules', NPM_CLI),
+    join(nodeDir, '..', '..', 'lib', 'node_modules', NPM_CLI),
+    join(nodeDir, '..', 'share', 'nodejs', NPM_CLI),
+    join(nodeDir, '..', '..', 'share', 'nodejs', NPM_CLI),
     ...npmOnPath(),
   ];
   return [...new Set(candidates)].filter((file) => existsSync(file));
 }
 
-const NPM_CLI = join('node_modules', 'npm', 'bin', 'npm-cli.js');
+/** npm/cli относительно каталога, где его держит раскладка (node_modules/npm, lib/node_modules/npm, share/nodejs/npm). */
+const NPM_CLI = join('npm', 'bin', 'npm-cli.js');
 
 function npmOnPath(): string[] {
   const name = process.platform === 'win32' ? 'npm.cmd' : 'npm';
   const found: string[] = [];
   for (const dir of (process.env.PATH ?? '').split(delimiter)) {
     if (dir === '') continue;
-    found.push(join(dir, NPM_CLI));
-    // unix: bin/npm — ссылка на npm-cli.js (установщик, Homebrew) либо на сценарий в lib/node_modules
+    found.push(join(dir, 'node_modules', NPM_CLI));
+    // unix: bin/npm — ссылка либо на сам npm-cli.js (установщик, Homebrew), либо на сценарий в lib/node_modules
     let real: string;
     try {
       real = realpathSync(join(dir, name));
     } catch {
       continue;
     }
-    if (real.endsWith(NPM_CLI)) found.push(real);
-    found.push(join(real, '..', '..', 'lib', NPM_CLI));
+    const [file, folder, pkg] = real.split(sep).reverse();
+    if (file === 'npm-cli.js' && folder === 'bin' && pkg === 'npm') found.push(real);
+    found.push(join(real, '..', '..', 'lib', 'node_modules', NPM_CLI));
   }
   return found;
 }

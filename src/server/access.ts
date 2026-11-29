@@ -96,7 +96,12 @@ export class AccessManager {
 
   /** По согласию владельца: поставить клиент туннеля точно заданной версии (npm рядом с node). */
   async install(): Promise<void> {
-    await installTunnelTool(this.options.installDir);
+    try {
+      await installTunnelTool(this.options.installDir);
+    } catch (e) {
+      // причина — владельцу в окно (найдено вживую: показывалось «internal server error»)
+      throw new HttpError(502, e instanceof Error ? e.message : String(e));
+    }
   }
 
   /** Открыть доступ: внутренний слушатель, туннель и ключ для первого устройства. */

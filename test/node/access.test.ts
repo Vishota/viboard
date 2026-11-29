@@ -1,14 +1,22 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import http, { type IncomingMessage } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEVICE_COOKIE, Devices, KEY_TTL_MS, PairingKey, deviceName, randomCode } from '../../src/core/access.js';
 import { listCards } from '../../src/core/board.js';
 import { PROTOCOL_DIR } from '../../src/core/paths.js';
-import { findTunnelTool, npmCandidates, startTunnel, TUNNEL_TOOL } from '../../src/core/tunnel.js';
+import { findTunnelTool, installTunnelTool, npmCandidates, startTunnel, TUNNEL_TOOL } from '../../src/core/tunnel.js';
 import { createBoardServer, listenWithFallback, type BoardServer } from '../../src/server/server.js';
+
 import { initBoard } from '../../src/core/setup.js';
+import type * as TunnelModule from '../../src/core/tunnel.js';
+
+// установка по согласию в тестах не ходит в сеть: только заглушка, остальное — настоящий модуль
+vi.mock('../../src/core/tunnel.js', async (original) => ({
+  ...(await original<typeof TunnelModule>()),
+  installTunnelTool: vi.fn(),
+}));
 
 // Удалённый доступ (UD-55): туннель смотрит на внутренний слушатель; всё, что пришло на него, — удалённое
 // и требует сессии устройства. Клиент туннеля здесь — подделка: печатает ссылку, свои аргументы и pid и живёт.
@@ -224,10 +232,17 @@ describe('клиент туннеля', () => {
     const old = join(root, 'tool-old');
     fakeTool(old, 0, '0.4.0');
     expect(findTunnelTool([old])).toEqual({ state: 'missing', source: null, cli: null });
-    // npm ищется без PATH: рядом с node, во всех стандартных раскладках
-    const npm = npmCandidates();
-    expect(npm.length).toBeGreaterThan(0);
-    expect(npm.every((file) => file.endsWith(join('npm-cli.js')))).toBe(true);
+    // npm ищется без PATH: рядом с node, во всех стандартных раскладках (найдено вживую: путь собирался
+    // с двойным node_modules — без PATH установка по согласию падала)
+    const saved = process.env.PATH;
+    process.env.PATH = '';
+    try {
+      const npm = npmCandidates();
+      expect(npm.length).toBeGreaterThan(0);
+      expect(existsSync(npm[0] ?? '')).toBe(true);
+    } finally {
+      process.env.PATH = saved;
+    }
   });
 
   it('запускается скрытым и без подмены имени, ссылку берёт из строки live; «имя занято» — другое имя; останавливается', async () => {
@@ -285,6 +300,13 @@ describe('удалённый слушатель', () => {
     } finally {
       await Promise.all(busy.map((holder) => new Promise<void>((resolve) => holder.close(() => resolve()))));
     }
+  });
+
+  it('установка по согласию не удалась — причина идёт владельцу в окно, а не «internal server error» (найдено вживую)', async () => {
+    vi.mocked(installTunnelTool).mockRejectedValueOnce(new Error('npm is not found next to node'));
+    const refused = await local('/api/access/install', 'POST', '{}');
+    expect(refused.status).toBe(502);
+    expect(JSON.parse(refused.body)).toEqual({ error: 'npm is not found next to node' });
   });
 
   it('без сессии устройство получает только оболочку страницы; управление доступом с туннеля недоступно', async () => {
