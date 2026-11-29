@@ -54,7 +54,7 @@ onMounted(() => {
           name="pair-key"
           autocomplete="off"
           spellcheck="false"
-          :placeholder="t('key from the owner screen')"
+          :placeholder="t('key')"
           :disabled="busy"
           autofocus
         />

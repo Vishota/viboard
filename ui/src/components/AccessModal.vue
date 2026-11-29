@@ -3,7 +3,7 @@
 // «Дать доступ с другого устройства» / «Подключиться к другому устройству».
 import { computed, inject, onBeforeUnmount, onMounted, ref } from 'vue';
 import type { AccessState } from '@core/types';
-import { api } from '../api';
+import { ApiError, api } from '../api';
 import { formatDateTime } from '../format';
 import { MODAL_ID, closeModal, copyText, toast } from '../modal';
 import { t } from '../i18n';
@@ -17,6 +17,8 @@ const TUNNEL_DOMAIN = 'run.vishota.com';
 const SAVED = 'viboard.remoteDevices';
 
 const tab = ref<'share' | 'connect'>('share');
+/** Доска открыта с другого компьютера (через туннель): управлять доступом здесь нельзя — только подключаться. */
+const managed = ref(true);
 const state = ref<AccessState | null>(null);
 const busy = ref(false);
 const error = ref('');
@@ -39,6 +41,17 @@ const share = (): void => void run(api.accessOpen());
 const stop = (): void => void run(api.accessClose(), t('Access is closed'));
 const newKey = (): void => void run(api.accessKey());
 const revoke = (id: string): void => void run(api.accessRevoke(id), t('Device disconnected'));
+
+/** Состояние доступа; «не найдено» — страница открыта через туннель: доступа здесь не управляют. */
+async function load(): Promise<void> {
+  try {
+    state.value = await api.access();
+    managed.value = true;
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 404) managed.value = false;
+    else error.value = e instanceof Error ? e.message : String(e);
+  }
+}
 
 async function copyLink(): Promise<void> {
   try {
@@ -117,7 +130,7 @@ function forget(url: string): void {
 let clock: ReturnType<typeof setInterval> | undefined;
 let poll: ReturnType<typeof setInterval> | undefined;
 onMounted(() => {
-  void run(api.access());
+  void load();
   clock = setInterval(() => (now.value = Date.now()), 1000);
   // состояние живое: ключ гаснет, туннель может упасть, устройства подключаются
   poll = setInterval(
@@ -139,7 +152,15 @@ onBeforeUnmount(() => {
   <ModalShell @close="closeModal(modalId)">
     <h3>{{ t('Remote access') }}</h3>
 
-    <div class="access-tabs" role="tablist">
+    <!-- найдено вживую: на подключённом устройстве доступом не управляют — туннель не пропускает /api/access -->
+    <p v-if="!managed" class="board-hint">
+      {{
+        t(
+          'This board is opened from another computer: access to it is managed in the window «Remote access» on that one. Here you can connect to a different device.',
+        )
+      }}
+    </p>
+    <div v-else class="access-tabs" role="tablist">
       <button
         type="button"
         role="tab"
@@ -160,7 +181,7 @@ onBeforeUnmount(() => {
       </button>
     </div>
 
-    <template v-if="tab === 'share'">
+    <template v-if="managed && tab === 'share'">
       <!-- предупреждение видно до нажатия: решение открыть доступ — осознанное -->
       <p v-if="state && state.tool.state !== 'missing'" class="board-hint access-warning">
         {{

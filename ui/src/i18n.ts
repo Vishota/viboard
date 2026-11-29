@@ -127,9 +127,11 @@ const ru: Record<string, string> = {
   'Board of another device': 'Доска другого устройства',
   'Ask its owner for a key: «Remote access» → «Share access with another device». The key works once and for two minutes.':
     'Попросите у её владельца ключ: «Удалённый доступ» → «Дать доступ с другого устройства». Ключ работает один раз и две минуты.',
-  'key from the owner screen': 'ключ с экрана владельца',
   'Too many attempts — wait a minute': 'Слишком много попыток — подождите минуту',
   'The key is wrong or already used': 'Ключ неверен или уже использован',
+  'This board is opened from another computer: access to it is managed in the window «Remote access» on that one. Here you can connect to a different device.':
+    'Эта доска открыта с другого компьютера: доступом к ней управляют в окне «Удалённый доступ» на нём. Здесь можно подключиться к другому устройству.',
+  key: 'ключ',
   Chat: 'Чат',
   'Clear filters': 'Сбросить фильтры',
   Close: 'Закрыть',

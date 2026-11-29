@@ -892,4 +892,20 @@ describe('удалённый доступ (UD-55)', () => {
     wrapper.unmount();
     document.body.innerHTML = '';
   });
+
+  it('окно на подключённом устройстве: доступом здесь не управляют — только подключение (найдено вживую)', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((_url: string): Promise<object> =>
+        Promise.resolve({ ok: false, status: 404, json: () => Promise.resolve({ error: 'not found' }) }),
+      ),
+    );
+    const wrapper = mount(AccessModal, ACCESS_MOUNT);
+    await flushPromises();
+    expect(wrapper.find('[role=tablist]').exists()).toBe(false);
+    expect(wrapper.text()).toContain('This board is opened from another computer');
+    expect(wrapper.find('input[name=access-code]').exists()).toBe(true);
+    wrapper.unmount();
+    document.body.innerHTML = '';
+  });
 });
