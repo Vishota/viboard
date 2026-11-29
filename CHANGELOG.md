@@ -6,6 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **Remote access without a password**: the **Remote access** window in any version. *Share access* gives a link, a QR code and a one-time key (two minutes, one device); the device is remembered, listed and can be revoked. *Connect to another device* opens another board by the code `name/key`. The tunnel tool (virunx, the version is pinned exactly) is embedded in the exe; from npm it is installed by consent — npm is taken next to node, so a broken `PATH` is not an obstacle. Without a password the local board answers only to `http://127.0.0.1:<port>`: a tunnel can no longer pass for a local browser.
 - **The owner's answer brings the card back** (057). When you answer in a thread, the card returns from `blocked/` to `todo/` by itself: the lock is removed and an `answer` entry is written in its log, so any free agent can take it. The card gets the mark «answered» — in the interface and in `viboard ls`.
 - **Chat and card are linked** (057): the chat list shows the project of the card, «Open card» in a thread opens its card, «Chat» in the card window opens its thread.
 - **Labels** (059): `labels: [agent, v0.2.0]` in the card's frontmatter, the known list in `labels.yml`. A card created through the CLI always carries `agent`. The interface filters by a label (a version in one click), `viboard ls --label v0.2.0` and `grep` find cards without opening them.
@@ -19,6 +20,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- Found live while checking remote access: the first-visit help covered the key field on a device that is not paired yet; a revoked device kept the board on screen until a reload; the internal listener could fall into a port range reserved by the system; the install by consent failed without npm in `PATH` and the window showed «internal server error» instead of the reason.
 - **The Windows exe is one file that works as portable and as an installed program** (046). Before, the portable file unpacked itself into a temporary folder on every start — slow, and a taskbar pin pointed to that folder and did not open after exit. Now the first start also puts a copy in a permanent place and runs it from there: the pin keeps working, the next starts are instant. A newer file updates the installed copy; an older one starts what is installed.
 - Option buttons in a chat thread showed raw markup («**A.** …»); now «A. …», and that text goes as the answer (057).
 - One request to the mode endpoint without the control token could crash the server (141).

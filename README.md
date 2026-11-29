@@ -8,7 +8,7 @@ A task board where everything is a folder of files. You work in an interface, as
 - **Links to what is open:** `?card=<name>`, `?thread=…&chat=1` — a link opens the same card or thread.
 - **Card names read at a glance:** `vishota.com-003-tipografika` — project, number, essence; the priority is in the card (`viboard ls` sorts by it).
 - **Tokens are not wasted:** the log is small files, one per event; status is read by listing; the agent protocol is about 80 lines, the rest is per role.
-- **Secure by default:** the server listens on `127.0.0.1` only; another page cannot read or change the board; for access through a tunnel there is an opt-in password.
+- **Secure by default:** the server listens on `127.0.0.1` only; another page cannot read or change the board; for access from a phone or another computer there is the **Remote access** window (a one-time key), and for a tunnel of your own an opt-in password.
 
 **Repository:** <https://github.com/Vishota/viboard> — the guide, use cases and issues. Questions and bug reports: <https://github.com/Vishota/viboard/issues>. What changed — [CHANGELOG](CHANGELOG.md).
 
@@ -65,7 +65,19 @@ board/
 
 ## Access from the internet
 
-By default the interface is reachable from this machine only. To expose the board through a tunnel (for example, [virunx](https://www.npmjs.com/package/virunx)):
+The easiest way is the **Remote access** window in the interface (the npm version and the exe). Press *Share access* — the window shows a link, a QR code and a one-time key:
+
+- Open the link on the phone or another computer and enter the key — or scan the QR code, it carries the key. The key works once and lives two minutes; *Key for one more device* issues a new one. A leaked QR code or screenshot is useless after the first use.
+- The device is remembered (30 days) and listed in the window: *Revoke* cuts one device off at its next request, *Stop sharing* closes the link. The link is new every time you share.
+- The tab *Connect to another device* opens another board by the code `name/key` from its window.
+
+The tunnel is made by [virunx](https://www.npmjs.com/package/virunx); the version is pinned exactly, the pair is checked live. In the exe the tool is embedded — an empty system needs neither Node nor npm. viboard from npm has no runtime dependencies, so the first *Share access* offers to install the tool (*Install*): it is put into the viboard settings folder and started only while access is open. npm is taken next to the node that runs viboard, so a broken `PATH` is not an obstacle.
+
+Traffic: when the network allows, the device connects to this computer directly; otherwise everything goes through the virunx relay (`run.vishota.com`) unencrypted. Do not share a board with secrets.
+
+How it stays safe without a password. The tunnel never sees the local port: it points at an internal listener that answers only to a paired device, and the management of access is unreachable through it. The local board without a password answers only to `http://127.0.0.1:<port>` — a tunnel that rewrites the host name cannot pass for a local browser. So open the board by this address; `localhost` is refused with a hint.
+
+### Your own tunnel (with a password)
 
 The board keeps one port. While the local interface is running:
 
@@ -75,7 +87,7 @@ npx virunx -p 8777 -s <name>    # point the tunnel at it
 viboard local <password>        # back to localhost only, without a password
 ```
 
-Without a running interface `viboard public <password>` starts one in public mode (the same as `viboard ui --password <password> --public`). Turning public access off requires the password, so an outsider cannot do it.
+Without a running interface `viboard public <password>` starts one in public mode (the same as `viboard ui --password <password> --public`). Turning public access off requires the password, so an outsider cannot do it. The two ways do not mix: password mode and the *Remote access* window cannot be on at the same time.
 
 Public mode is impossible without a password. One sign-in, the session lives for 12 hours in an HttpOnly cookie, sign-in attempts are limited.
 
@@ -91,7 +103,7 @@ Sync is off when Git is not installed or the board lies inside another repositor
 
 ## Desktop app (Windows)
 
-`viboard-desktop.exe` is the same board in its own window: no Node, no terminal. The board folder is the one `viboard` uses on this machine (`~/.viboard/board` unless another folder is set), so the CLI and the window show the same cards.
+`viboard-desktop.exe` is the same board in its own window: no Node, no terminal. The board folder is the one `viboard` uses on this machine (`~/.viboard/board` unless another folder is set), so the CLI and the window show the same cards. The tunnel tool for remote access is embedded: the window works on a machine without Node.
 
 One file works both ways:
 
@@ -103,6 +115,8 @@ If you run a newer file, it updates the installed copy (when the board window is
 ```sh
 npm run desktop:build        # → desktop/out/viboard-desktop <version>.exe and its .sha256
 ```
+
+The build puts virunx next to the app as a resource (`resources/viboard-tools`) with the same function that installs it by consent, so the version lives in one place (`src/core/tunnel.ts`). The build fails if the tool is missing from the packed app.
 
 The build needs two things unpacked once in `desktop/cache/`:
 
