@@ -37,8 +37,10 @@ Start
   viboard                              the default board (the user folder, not the working directory): creates it if needed and opens the UI
   viboard init [--here | --board <path>] [--project <name>] [--update-protocol] [--no-git]
   viboard ui [--port 8777] [--no-open] [--password <password> [--public]]
-  viboard public <password>              remote access on the same port: everyone signs in, you too (a tunnel points at it)
+  viboard public <password>              password on the same port: everyone signs in, you too (for a tunnel of your own)
   viboard local <password>               back to localhost only, without a password
+      remote access without a password: the «Remote access» window in the UI — a QR code or a one-time key lets in
+      a phone or another computer. Without a password the board opens at http://127.0.0.1:<port> only: other names are refused.
 
 Agent   (board: --board <path> → $VIBOARD_BOARD → the default folder, see «Board folder»; tag: --session or $VIBOARD_SESSION)
   viboard session                          new session tag
