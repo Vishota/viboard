@@ -31,6 +31,11 @@ SetCompressor /SOLID lzma
 !define REG_UNINST "${REG_UNINSTALL_ROOT}\viboard"
 
 Section
+  ; проверка сборки (/DTEST_INSTDIR) ставит только в свою папку и не трогает систему: запись реестра
+  ; InstallDir подменяет каталог, а HKCU и «Пуск» — настоящие (урок 30.11: «изолированный» профиль не спасает)
+  !ifdef TEST_INSTDIR
+    StrCpy $INSTDIR "${TEST_INSTDIR}"
+  !endif
   ; нужно ли ставить или обновлять: установленная версия ниже версии этого файла
   ; (по частям, слева направо: IntOp в NSIS 32-битный, а 64-битной арифметики версия не требует)
   StrCpy $R6 1
@@ -80,6 +85,7 @@ Section
     SetOutPath "$INSTDIR"
     File /r "${PAYLOAD}\*.*"
     WriteUninstaller "$INSTDIR\${UNINST}"
+    !ifndef TEST_INSTDIR
     WriteRegStr HKCU "Software\viboard" "InstallDir" "$INSTDIR"
     WriteRegStr HKCU "${REG_UNINST}" "DisplayName" "viboard"
     WriteRegStr HKCU "${REG_UNINST}" "DisplayVersion" "${VERSION}"
@@ -92,19 +98,24 @@ Section
     ; ярлык в меню «Пуск»: программу, лежащую постоянно, должно быть можно найти и удалить из системы
     CreateShortcut "$SMPROGRAMS\viboard.lnk" "$INSTDIR\${APP_EXE}" "" "$INSTDIR\${APP_EXE}" 0
     WinShell::SetLnkAUMI "$SMPROGRAMS\viboard.lnk" "${APP_ID}"
+    !endif
   ${EndIf}
 
   ; аргументы передаются как есть
-  ${GetParameters} $R9
-  Exec '$\"$INSTDIR\${APP_EXE}$\" $R9'
+  !ifndef TEST_INSTDIR
+    ${GetParameters} $R9
+    Exec '$\"$INSTDIR\${APP_EXE}$\" $R9'
+  !endif
 SectionEnd
 
 Section "Uninstall"
   nsExec::Exec 'cmd /c taskkill /F /IM ${APP_EXE}'
   Sleep 700
+  !ifndef TEST_INSTDIR
   Delete "$SMPROGRAMS\viboard.lnk"
   DeleteRegKey HKCU "${REG_UNINST}"
   DeleteRegValue HKCU "Software\viboard" "InstallDir"
   DeleteRegKey /ifempty HKCU "Software\viboard"
+  !endif
   RMDir /r "$INSTDIR"
 SectionEnd
