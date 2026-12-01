@@ -35,13 +35,14 @@ Two ways to work:
 |---|---|
 | `viboard` | no board — creates one and opens the interface; otherwise opens it |
 | `viboard ui` | the board interface; `--password <password> --public` — access through a tunnel |
-| `viboard ls [column]` | the whole board, one line per card |
+| `viboard ls [column \| archive]` | the whole board, one line per card; `archive` — what has been put away |
 | `viboard show <id>` | a card: path, task text, log entries |
 | `viboard claim <id>` | take it: `lock-<tag>`, an entry, `doing/` |
 | `viboard ask <id> "<question>"` | ask the owner: a chat thread, the card moves to `blocked/` |
 | `viboard review <id> "<what is done>"` | done, ready for verification |
 | `viboard pass <id>` · `viboard fail <id>` | the reviewer's verdict |
 | `viboard check` | the manager's checklist computed from the files; exit code 1 — there are warnings |
+| `viboard archive <id>` · `viboard unarchive <id>` | put a closed card away together with its chats; restore it to its column |
 | `viboard prompt [id] --role <role>` | a ready briefing for a new session |
 | `viboard shell` | shell commands for the current OS |
 
@@ -60,6 +61,7 @@ board/
       lock-a1b2c3d4/                 taken by session a1b2c3d4
   questions/                         chat with the owner: a folder = a thread
   log/                               entries about closed cards
+  archive/                           put away, restored from the «Archive» window
   AGENTS.md manager.md reviewer.md tokens.md shell.md security.md
 ```
 

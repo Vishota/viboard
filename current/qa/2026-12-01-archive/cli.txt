@@ -1,0 +1,98 @@
+$ viboard ls
+backlog (1)
+  P3  003-later-maybe     demo  [agent]  Later maybe
+todo (1)
+  P3  006-fresh-question  demo  answered  [agent]  Fresh question
+doing (1)
+  P3  004-in-progress     demo  lock-41ae8240  [agent]  In progress
+blocked (0)
+review (0)
+done (3)
+  P3  001-first-card      demo  [agent]  First card
+  P3  002-second-closed   demo  [agent]  Second closed
+  P3  005-old-chat        demo  [agent]  Old chat
+
+$ viboard ls archive
+archive (0 cards, 1 threads) — restore: viboard unarchive <id>
+  thread 2026-11-20T100000Z-41ae8240-005-old-chat-q  ·  005-old-chat  Which colour for the button?
+
+$ viboard show 005   # карточка на доске, её чат — в архиве
+demo-005-old-chat · done/
+E:/proj/tasks/tmp/board-168/done/demo-005-old-chat
+
+---
+id: 005-old-chat
+project: demo
+title: Old chat
+priority: 3
+depends_on: []
+created: "2026-12-01"
+labels: [agent]
+---
+
+Had a question
+
+
+thread (archived, answered by the owner) — read every message, the last ones included:
+  agent 41ae8240:
+  Which colour for the button?
+  
+  ## Options
+  
+  - A — blue
+  - B — green
+  owner:
+  A — blue, like the header.
+
+log (0):
+
+$ viboard archive 005 --session 41ae8240
+demo-005-old-chat → archive/ (from done/) — restore: viboard unarchive 005-old-chat
+
+$ viboard find 005
+E:/proj/tasks/tmp/board-168/archive/demo-005-old-chat  (archive)
+
+$ viboard show 005   # карточка в архиве читается так же
+demo-005-old-chat · archive/ (from done/)
+E:/proj/tasks/tmp/board-168/archive/demo-005-old-chat
+in the archive — restore: viboard unarchive 005-old-chat
+
+---
+id: 005-old-chat
+project: demo
+title: Old chat
+priority: 3
+depends_on: []
+created: "2026-12-01"
+labels: [agent]
+archived_from: done
+archived_at: "2026-12-01T16:12:52.766Z"
+---
+
+Had a question
+
+
+thread (archived, answered by the owner) — read every message, the last ones included:
+  agent 41ae8240:
+  Which colour for the button?
+  
+  ## Options
+  
+  - A — blue
+  - B — green
+  owner:
+  A — blue, like the header.
+
+log (0):
+
+$ viboard unarchive 005
+demo-005-old-chat → done/
+
+$ viboard archive 004 --session 41ae8240   # занятая карточка
+viboard: demo-004-in-progress: in progress (lock-41ae8240) — only a free card can be archived
+exit code 1
+
+$ viboard help   # строки про архив
+23:  viboard ls [column | archive]            cards: P · id · project · lock · title
+33:  viboard archive <id>                     the card and its threads → archive/ (a free card only)
+34:  viboard unarchive <id>                   archive/ → back to the column it came from (no such column — todo/)

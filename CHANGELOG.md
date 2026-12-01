@@ -6,7 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
-- **The «Ignore» button in a chat thread** (170). It sends the owner's message to the thread: the question is no longer relevant, do not wait for an answer. The thread stops waiting for the owner, and the card returns to `todo/` like after any answer.
+- **The archive** (168). Closed cards and answered chats stop piling up: **Archive** in a card and in a chat thread, and the **Archive** window in the header — one list of what has been put away, with a search and **Restore**. A card is put away together with its chats and returns to the column it came from. For agents: `viboard archive <id>`, `viboard unarchive <id>`, `viboard ls archive`; `viboard show` and `viboard find` read an archived card as well, and `viboard check` suggests archiving when `done/` has grown to 20 cards. A card in progress and a chat waiting for the owner are not archived.
+- **The «Ignore» button in a chat thread** (170). It sends the owner's message to the thread: the question is no longer relevant, do not wait for an answer. The thread stops waiting for the owner, the card returns to `todo/` like after any answer, and the chat goes to the archive (168).
 
 ### Fixed
 
