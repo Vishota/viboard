@@ -2,6 +2,12 @@
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Card numbers refer to the project board.
 
+## [Unreleased]
+
+### Changed
+
+- **One thread — one question** (169). An agent asks the owner one question per thread: the owner picks one option per thread, so several questions in one thread could not be answered one at a time. A second question is a second `ask`. The rule is in the protocol, in `viboard help` and in the briefing for a new session.
+
 ## [0.2.1] — 2026-11-30
 
 ### Added
