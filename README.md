@@ -5,6 +5,8 @@ A task board where everything is a folder of files. You work in an interface, as
 - **No database, no stateful service.** A folder in a column is a status, `lock-<tag>` means "taken", a thread in `questions/` is a conversation with you.
 - **Labels:** `labels: [agent, v0.2.0]` in the card — the version is filtered in the interface and found with `grep`; a card created through the CLI always carries `agent`.
 - **Your answer brings the card back:** answer in the chat — the card returns to `todo` with the mark «answered», and any free agent can take it.
+- **Chat search:** the field above the chat list finds a chat by its text, by the card id («a question about card 067») and by the project; a chat already put away is found too and comes back right from the search.
+- **The board stays readable:** closed cards and answered chats are put away with one click — **Archive** — and restored with one more: a card returns to its column, together with its chats.
 - **Links to what is open:** `?card=<name>`, `?thread=…&chat=1` — a link opens the same card or thread.
 - **Card names read at a glance:** `vishota.com-003-tipografika` — project, number, essence; the priority is in the card (`viboard ls` sorts by it).
 - **Tokens are not wasted:** the log is small files, one per event; status is read by listing; the agent protocol is about 80 lines, the rest is per role.
