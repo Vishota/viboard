@@ -28,7 +28,7 @@ function executorPrompt(ctx: PromptContext, card: Card | null, tag: string): str
   const head = ['You are an executor on the viboard file-based task board.', boardLine(ctx.board), identity(tag)];
   const finish = (id: string): string[] => [
     `${ctx.cli} claim ${id} → do the work → ${ctx.cli} review ${id} "<what was done and how it was verified>".`,
-    `Need the owner's answer — ${ctx.cli} ask ${id}: the thread is the only channel; the whole question is its text, never a file in the card. Never rewrite the task.`,
+    `Need the owner's answer — ${ctx.cli} ask ${id}: the thread is the only channel; the whole question is its text, never a file in the card. One question — one thread. Never rewrite the task.`,
   ];
   if (!card) {
     return lines(

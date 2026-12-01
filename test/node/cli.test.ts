@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, it } from 'vitest';
-import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ENV_BOARD, listCards } from '../../src/core/board.js';
@@ -15,6 +15,7 @@ import type { Server } from 'node:http';
 import { parseArgs } from '../../src/cli/args.js';
 import { instant } from '../../src/cli/main.js';
 import { VERSION } from '../../src/core/version.js';
+import { promptSet } from '../../src/core/prompts.js';
 
 // Регресс: `viboard --version` и `viboard --help` запускали интерфейс доски вместо ответа (найдено при публикации).
 describe('version and help', () => {
@@ -28,6 +29,16 @@ describe('version and help', () => {
     for (const argv of [['--help'], ['help'], ['-h'], ['ui', '--help']]) {
       expect(instant(parseArgs(argv)), argv.join(' ')).toContain('viboard session');
     }
+  });
+
+  // Карточка 169: один тред — один вопрос. Правило должно звучать в трёх местах, откуда его
+  // читает агент: протокол доски, справка и задание для новой сессии.
+  it('one thread — one question: the protocol, the help and the briefing say it (169)', () => {
+    expect(readFileSync(join(PROTOCOL_DIR, 'AGENTS.md'), 'utf8')).toContain('**One thread — one question.**');
+    expect(instant(parseArgs(['--help']))).toContain('one question per thread');
+    expect(Object.values(promptSet({ board: 'C:/boards/demo', cli: 'viboard' })).join('\n')).toContain(
+      'One question — one thread.',
+    );
   });
 
   it('no flag — no instant answer: the command runs as usual', () => {

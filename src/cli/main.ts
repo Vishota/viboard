@@ -30,7 +30,7 @@ For an AI agent
   1. viboard prompt — prints a ready briefing: the board folder and its rules file
   2. Read that file, <board>/AGENTS.md — about 80 lines, the whole rule set
   3. viboard ls → pick a free card → viboard session → viboard claim <id>
-  Need the owner? viboard ask <id> "<question>" — a thread is the only channel, never a file in the card.
+  Need the owner? viboard ask <id> "<question>" — a thread is the only channel, never a file in the card; one question — one thread.
   Done? viboard review <id> "<what was done>".
 
 Start
@@ -50,6 +50,7 @@ Agent   (board: --board <path> → $VIBOARD_BOARD → the default folder, see «
   viboard claim <id> [--force]             take it: lock → entry → doing/
   viboard note <id> <text | --file F>      entry in the card log/
   viboard ask <id> <question | --file F>   ask the owner: thread + blocked/
+                                         one question per thread: the owner picks one option in a thread
   viboard review <id> <text | --file F>    done, ready for review: entry + review/
   viboard pass <id> [text]                 verdict: done/ + entry in the board log/
   viboard fail <id> <finding | --file F>   verdict: back to doing/
