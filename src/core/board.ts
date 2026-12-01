@@ -8,6 +8,7 @@ import { unquote, metaStr, parseDoc, type Doc } from './frontmatter.js';
 import { isRealDir, isRealFile, listDirs, listFiles, mtimeMs, readText, writeAtomic } from './fs.js';
 import {
   APP,
+  ARCHIVE_DIR,
   LABELS_FILE,
   LABEL_RE,
   ID_RE,
@@ -24,7 +25,7 @@ import { Fail } from './errors.js';
 
 export const DEFAULT_COLUMNS = ['backlog', 'todo', 'doing', 'blocked', 'review', 'done'];
 /** Каталоги доски, которые не колонки. */
-const NOT_COLUMNS = new Set(['questions', 'log', 'templates']);
+const NOT_COLUMNS = new Set(['questions', 'log', 'templates', ARCHIVE_DIR]);
 export const COLUMN_RE = /^[a-z][a-z0-9-]{1,23}$/;
 export const ENV_BOARD = `${APP}_BOARD`.toUpperCase();
 

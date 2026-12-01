@@ -8,12 +8,12 @@ import { join } from 'node:path';
 import { Fail } from './errors.js';
 import { listDirs, listFiles, mtimeMs, readText, writeAtomic } from './fs.js';
 import { emptyDoc, formatDoc, metaStr, parseDoc } from './frontmatter.js';
-import { ATT_RE, LEGACY_OWNER, MSG_RE, OWNER, displayTag, stamp, stampDate, utcStamp } from './names.js';
+import { ARCHIVE_DIR, ATT_RE, LEGACY_OWNER, MSG_RE, OWNER, displayTag, stamp, stampDate, utcStamp } from './names.js';
 import { requireText, safeFilename, saveAsset } from './ops.js';
-import type { Message, Side, Thread } from './types.js';
+import type { ArchivedThread, Message, Side, Thread } from './types.js';
 
 /** Чтение снисходительнее записи: старые треды с длинными id сессий (`sess_…`) тоже показываются. */
-const THREAD_READ_RE = /^(\d{4}-\d{2}-\d{2}T\d{6}Z)-(.+?)-(\d{3,}-[a-z0-9-]+|-)-q$/u;
+export const THREAD_READ_RE = /^(\d{4}-\d{2}-\d{2}T\d{6}Z)-(.+?)-(\d{3,}-[a-z0-9-]+|-)-q$/u;
 
 const sideOf = (tag: string): Side => (tag === OWNER || tag === LEGACY_OWNER ? 'user' : 'agent');
 const ownerTag = (tag: string): string => (tag === LEGACY_OWNER ? OWNER : tag);
@@ -37,11 +37,21 @@ export function threadPath(board: string, dir: string): string {
 }
 
 export function listThreads(board: string): Thread[] {
-  const root = join(board, 'questions');
+  return readThreads(join(board, 'questions'));
+}
+
+/** Треды в архиве (карточка 168) — читаются так же: агент видит их в `viboard show`. */
+export function listArchivedThreads(board: string, cardId?: string): Thread[] {
+  return readThreads(join(board, ARCHIVE_DIR, 'questions'), cardId);
+}
+
+function readThreads(root: string, cardId?: string): Thread[] {
   const out: Thread[] = [];
   for (const dir of listDirs(root)) {
     const m = THREAD_READ_RE.exec(dir);
     if (!m?.[1] || !m[2] || m[3] === undefined) continue;
+    // с id карточки читаются только её треды — остальные папки архива не открываются
+    if (cardId !== undefined && (m[3] === '-' ? '' : m[3]) !== cardId) continue;
     const path = join(root, dir);
     const readme = readText(join(path, 'README.md'));
     if (readme === null) continue;
@@ -99,6 +109,29 @@ export function listThreads(board: string): Thread[] {
       answered: messages.some((x) => x.side === 'user'),
       lastFrom: last?.side ?? 'agent',
       messages,
+    });
+  }
+  return out.sort((a, b) => b.created.localeCompare(a.created));
+}
+
+/** Сводки тредов папки (карточка 168: окно архива читает их при каждом опросе) — только первое сообщение.
+ *  Порядок — по дате создания, новые сверху. */
+export function threadSummariesOf(root: string): ArchivedThread[] {
+  const out: ArchivedThread[] = [];
+  for (const dir of listDirs(root)) {
+    const m = THREAD_READ_RE.exec(dir);
+    if (!m?.[1] || m[3] === undefined) continue;
+    const readme = readText(join(root, dir, 'README.md'));
+    if (readme === null) continue;
+    out.push({
+      dir,
+      card: m[3] === '-' ? '' : m[3],
+      created: m[1],
+      title:
+        parseDoc(readme)
+          .body.split('\n')
+          .find((line) => line.trim() !== '')
+          ?.trim() ?? '',
     });
   }
   return out.sort((a, b) => b.created.localeCompare(a.created));

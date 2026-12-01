@@ -133,8 +133,8 @@ const ru: Record<string, string> = {
     'Эта доска открыта с другого компьютера: доступом к ней управляют в окне «Удалённый доступ» на нём. Здесь можно подключиться к другому устройству.',
   key: 'ключ',
   Ignore: 'Игнорировать',
-  'Ignore the question: a message goes to the chat, the agent will not wait for an answer':
-    'Игнорировать вопрос: в чат уйдёт сообщение, агент не будет ждать ответа',
+  'Ignore the question: a message goes to the chat, the agent will not wait for an answer; the chat goes to the archive':
+    'Игнорировать вопрос: в чат уйдёт сообщение, агент не будет ждать ответа, чат уйдёт в архив',
   Chat: 'Чат',
   'Clear filters': 'Сбросить фильтры',
   Close: 'Закрыть',
@@ -197,7 +197,23 @@ const ru: Record<string, string> = {
   '«viboard» without arguments opens the default folder, not this one.':
     'viboard без аргументов открывает папку по умолчанию, а не эту.',
   '«{title}» will be deleted with its log and attachments. It can only be restored from git history.':
-    '«{title}» удалится вместе с логом и вложениями. Отменить можно только из истории git.',
+    '«{title}» удалится вместе с логом и вложениями. Отменить можно только из истории git.', // архив (карточка 168)
+  Archive: 'Архив',
+  'Archive the card with its chats — restore it from the Archive window':
+    'Архивировать карточку вместе с её чатами; вернуть её можно из окна «Архив»',
+  'A card in progress cannot be archived': 'Карточка в работе — архивировать нельзя',
+  'Card archived — restore it from the Archive window': 'Карточка в архиве; вернуть её можно из окна «Архив»',
+  'Archive the chat — restore it from the Archive window': 'Архивировать чат; вернуть его можно из окна «Архив»',
+  'Chat archived — restore it from the Archive window': 'Чат в архиве; вернуть его можно из окна «Архив»',
+  'Question ignored — the chat is in the Archive window': 'Вопрос проигнорирован; чат лежит в окне «Архив»',
+  'Search the archive': 'Поиск в архиве',
+  'The archive is empty': 'Архив пуст',
+  'Nothing found': 'Ничего не найдено',
+  Restore: 'Восстановить',
+  card: 'карточка',
+  chat: 'чат',
+  'Card restored to {column}': 'Карточка восстановлена в {column}',
+  'Chat restored — it is back in the Chat list': 'Чат восстановлен — он снова в списке чатов',
 };
 
 export const locales: ReadonlyArray<{ id: Locale; label: string }> = [

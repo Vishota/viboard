@@ -1,11 +1,12 @@
 // Команды менеджера, «руки владельца» из терминала и подсказки для работы без CLI.
 
 import { resolve } from 'node:path';
+import { archiveCard, unarchiveCard } from '../core/archive.js';
 import { oneCard } from '../core/board.js';
 import { checkBoard, fixBoard } from '../core/check.js';
 import { Fail } from '../core/errors.js';
 import { readText } from '../core/fs.js';
-import { APP, newSessionTag, stamp, type Kind } from '../core/names.js';
+import { APP, ARCHIVE_DIR, newSessionTag, stamp, type Kind } from '../core/names.js';
 import { createCard, moveCard, unblock } from '../core/ops.js';
 import { toPosix } from '../core/paths.js';
 import { prompts, type PromptContext } from '../core/prompts.js';
@@ -36,6 +37,22 @@ export function cmdUnblock(args: Args): number {
   const board = requireBoard(args);
   const ref = need(args.positional[1], 'card id');
   const card = unblock(board, ref, { session: sessionOf(args) });
+  say(`${card.name} → ${card.column}/`);
+  return 0;
+}
+
+/** `viboard archive <id>` — карточка и её треды в архив (карточка 168); занятую не отдаёт. */
+export function cmdArchive(args: Args): number {
+  const board = requireBoard(args);
+  const card = archiveCard(board, need(args.positional[1], 'card id'), { session: sessionOf(args) });
+  say(`${card.name} → ${ARCHIVE_DIR}/ (from ${card.from}/) — restore: viboard unarchive ${card.id}`);
+  return 0;
+}
+
+/** `viboard unarchive <id>` — карточка из архива в ту колонку, откуда ушла. */
+export function cmdUnarchive(args: Args): number {
+  const board = requireBoard(args);
+  const card = unarchiveCard(board, need(args.positional[1], 'card id'), { session: sessionOf(args) });
   say(`${card.name} → ${card.column}/`);
   return 0;
 }

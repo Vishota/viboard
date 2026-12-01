@@ -23,6 +23,11 @@ export const AGENT_BODY_MARK = '**Автор карточки — агент**';
 
 /** Настройки синхронизации с git (карточка 049): на устройстве, в gitignore доски. */
 export const SYNC_SETTINGS = 'sync.json';
+/** Архив (карточка 168): вне колонок — ls, check и счётчики его не видят. */
+export const ARCHIVE_DIR = 'archive';
+/** Frontmatter карточки в архиве: откуда она ушла и когда — восстановление идёт туда же. */
+export const ARCHIVED_FROM = 'archived_from';
+export const ARCHIVED_AT = 'archived_at';
 
 /** Тег владельца: всё, что написано через UI. Агентам недоступен. */
 export const OWNER = 'owner';

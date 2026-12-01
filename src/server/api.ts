@@ -3,6 +3,7 @@
 
 import { statSync } from 'node:fs';
 import { join } from 'node:path';
+import { archiveCard, archiveThread, listArchive, unarchiveCard, unarchiveThread } from '../core/archive.js';
 import { listCards, oneCard, readColumns, readEntries, readLabels, readProjects, summaryOf } from '../core/board.js';
 import { parseDoc } from '../core/frontmatter.js';
 import { installedProtocolVersion } from '../core/check.js';
@@ -87,6 +88,7 @@ export async function buildState(ctx: ApiContext): Promise<BoardState> {
     cards: listCards(board).map(summaryOf),
     projects: readProjects(board),
     questions: listThreads(board),
+    archive: listArchive(board),
     prompts: promptSet(ctx.promptContext),
     labels: readLabels(board),
     protocol: { installed: installedProtocolVersion(board), current: ctx.version },
@@ -187,6 +189,17 @@ export async function handleJson(
       });
       return { card: summaryOf(card) };
     }
+    // карточка 168: архив — карточка уходит и возвращается вместе со своими тредами, тред — сам
+    case '/api/card/archive':
+      return { card: archiveCard(board, str(body, 'name') || str(body, 'id')) };
+    case '/api/card/unarchive':
+      return { card: summaryOf(unarchiveCard(board, str(body, 'name') || str(body, 'id'))) };
+    case '/api/thread/archive':
+      archiveThread(board, str(body, 'q'));
+      return { q: str(body, 'q') };
+    case '/api/thread/unarchive':
+      unarchiveThread(board, str(body, 'q'));
+      return { q: str(body, 'q') };
     case '/api/card/delete':
       return { column: deleteCard(board, str(body, 'name') || str(body, 'id')) };
     case '/api/columns': {

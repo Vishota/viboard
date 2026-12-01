@@ -156,6 +156,8 @@ export interface BoardState {
   cards: CardSummary[];
   projects: Project[];
   questions: Thread[];
+  /** Архив (карточка 168): карточки и треды вне колонок. */
+  archive: ArchiveState;
   /** Синхронизация доски через git (карточка 049). */
   sync: SyncInfo;
   /** Тексты заданий для новых сессий (тот же источник, что `viboard prompt`). */
@@ -227,4 +229,29 @@ export interface AccessState {
   devices: Device[];
   /** Последняя неудача туннеля — показать владельцу. */
   error: string | null;
+}
+
+/** Карточка в архиве (168): колонка, откуда ушла, записывается при архивации. */
+export interface ArchivedCard {
+  id: string;
+  name: string;
+  project: string;
+  priority: number;
+  title: string;
+  labels: string[];
+  from: string;
+  archivedAt: string;
+}
+
+/** Тред в архиве (168): заголовок — первая строка первого сообщения. */
+export interface ArchivedThread {
+  dir: string;
+  card: string;
+  created: string;
+  title: string;
+}
+
+export interface ArchiveState {
+  cards: ArchivedCard[];
+  threads: ArchivedThread[];
 }

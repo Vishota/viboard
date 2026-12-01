@@ -8,6 +8,7 @@ const syncAlert = computed<'conflict' | 'error' | null>(() => {
 <script setup lang="ts">
 import AccessModal from './AccessModal.vue';
 import AgentModal from './AgentModal.vue';
+import ArchiveModal from './ArchiveModal.vue';
 import { computed } from 'vue';
 import BoardModal from './BoardModal.vue';
 import HelpModal from './HelpModal.vue';
@@ -53,6 +54,8 @@ import { t } from '../i18n';
         {{ syncAlert === 'conflict' ? t('Sync conflict') : t('Sync failed') }}
       </button>
       <button type="button" class="btn-sec" @click="openModal(BoardModal)">{{ t('Board') }}</button>
+      <!-- Карточка 168: архив — вернуть то, что ещё нужно -->
+      <button type="button" class="btn-sec" @click="openModal(ArchiveModal)">{{ t('Archive') }}</button>
       <!-- UD-55: удалённый доступ — дать или подключиться -->
       <button type="button" class="btn-sec" @click="openModal(AccessModal)">{{ t('Remote access') }}</button>
       <button type="button" class="btn-sec" @click="chatOpen = !chatOpen">

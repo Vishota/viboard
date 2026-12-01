@@ -1,8 +1,17 @@
 import { afterEach, describe, expect, it, vi, type Mock } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
-import type { AccessState, BoardState, CardSummary, Message, Thread } from '../../src/core/types.js';
+import type {
+  AccessState,
+  ArchivedCard,
+  ArchivedThread,
+  BoardState,
+  CardSummary,
+  Message,
+  Thread,
+} from '../../src/core/types.js';
 import AccessModal from '../../ui/src/components/AccessModal.vue';
 import App from '../../ui/src/App.vue';
+import ArchiveModal from '../../ui/src/components/ArchiveModal.vue';
 import AuthGate from '../../ui/src/components/AuthGate.vue';
 import HelpModal from '../../ui/src/components/HelpModal.vue';
 import BoardColumn from '../../ui/src/components/BoardColumn.vue';
@@ -83,6 +92,7 @@ const board = (cards: CardSummary[] = []): BoardState => ({
   cards,
   projects: [{ id: 'app', name: 'Приложение', path: 'C:/proj/app' }],
   questions: [],
+  archive: { cards: [], threads: [] },
   prompts: { board: 'b', executor: 'e', reviewer: 'r', manager: 'm' },
   labels: ['agent'],
   protocol: { installed: '0.1.0', current: '0.1.0' },
@@ -961,7 +971,10 @@ describe('кнопка «игнорировать вопрос» (карточк
 
   it('в треде, который ждёт владельца, есть кнопка; по клику в чат уходит сообщение владельца', async () => {
     const send = vi.spyOn(api, 'sendMessage').mockResolvedValue({ file: 'x' });
+    // карточка 168: проигнорированный чат уходит в архив
+    const archive = vi.spyOn(api, 'archiveThread').mockResolvedValue({ q: 'x' });
     stubServer(() => board());
+    activeThread.value = '2026-11-23T100000Z-aaaa1111-001-x-q';
     const wrapper = mount(ThreadView, { props: { thread: thread([agent('Вариант A или B?')]) } });
     const ignore = wrapper.findAll('button').find((b) => b.text() === 'Ignore');
     expect(ignore).toBeDefined();
@@ -969,7 +982,10 @@ describe('кнопка «игнорировать вопрос» (карточк
     await flushPromises();
     expect(send).toHaveBeenCalledTimes(1);
     expect(send.mock.calls[0]?.[1]).toContain('The owner ignored this question');
+    expect(archive).toHaveBeenCalledWith('2026-11-23T100000Z-aaaa1111-001-x-q');
+    expect(activeThread.value).toBeNull();
     send.mockRestore();
+    archive.mockRestore();
     wrapper.unmount();
     document.body.innerHTML = '';
   });
@@ -978,6 +994,193 @@ describe('кнопка «игнорировать вопрос» (карточк
     stubServer(() => board());
     const wrapper = mount(ThreadView, { props: { thread: thread([agent('Вопрос'), owner('Ответ')]) } });
     expect(wrapper.findAll('button').some((b) => b.text() === 'Ignore')).toBe(false);
+    wrapper.unmount();
+    document.body.innerHTML = '';
+  });
+});
+
+// --- архив (карточка 168): архивировать из карточки и чата, вернуть из окна архива ---
+const archivedCard = (extra: Partial<ArchivedCard> = {}): ArchivedCard => ({
+  id: '009-old',
+  name: 'app-009-old',
+  project: 'app',
+  priority: 2,
+  title: 'Старая задача',
+  labels: [],
+  from: 'done',
+  archivedAt: '2026-11-30T10:00:00Z',
+  ...extra,
+});
+const archivedThread = (extra: Partial<ArchivedThread> = {}): ArchivedThread => ({
+  dir: '2026-11-29T100000Z-aaaa1111-009-old-q',
+  card: '009-old',
+  created: '2026-11-29T100000Z',
+  title: 'Option A?',
+  ...extra,
+});
+const withArchive = (cards: ArchivedCard[], threads: ArchivedThread[]): BoardState => ({
+  ...board(),
+  archive: { cards, threads },
+});
+
+describe('архив (карточка 168)', () => {
+  afterEach(() => setLocale('en'));
+
+  it('в карточке кнопка «Archive»: у свободной включена и архивирует, у занятой выключена с пояснением', async () => {
+    const archive = vi.spyOn(api, 'archiveCard').mockResolvedValue({ card: archivedCard() });
+    const free = card();
+    const locked = card({ name: 'app-002-y', id: '002-y', slug: 'y', column: 'doing', lockedBy: 'aaaa1111' });
+    const snapshot = (): BoardState => board([free, locked]);
+    const detailOf = (one: CardSummary) => ({
+      card: {
+        ...one,
+        board: 'C:/boards/demo',
+        dir: `C:/boards/demo/${one.column}/${one.name}`,
+        meta: {},
+        body: '',
+        lockedAt: null,
+      },
+      entries: [],
+      assetSizes: {},
+    });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string): Promise<object> => {
+        if (url.startsWith('/api/card?')) {
+          const name = new URL(url, 'http://x').searchParams.get('name');
+          return Promise.resolve({
+            ok: true,
+            status: 200,
+            json: () => Promise.resolve(detailOf([free, locked].find((c) => c.name === name) ?? free)),
+          });
+        }
+        return Promise.resolve({ ok: true, status: 200, text: () => Promise.resolve(JSON.stringify(snapshot())) });
+      }),
+    );
+    state.value = snapshot();
+    const open = mount(CardModal, {
+      props: { name: free.name },
+      attachTo: document.body,
+      global: { provide: { [MODAL_ID]: 1 } },
+    });
+    await flushPromises();
+    const button = open.findAll('button').find((b) => b.text() === 'Archive');
+    expect(button?.attributes('disabled')).toBeUndefined();
+    await button?.trigger('click');
+    await flushPromises();
+    expect(archive).toHaveBeenCalledWith(free.name);
+    open.unmount();
+    const busy = mount(CardModal, {
+      props: { name: locked.name },
+      attachTo: document.body,
+      global: { provide: { [MODAL_ID]: 1 } },
+    });
+    await flushPromises();
+    const off = busy.findAll('button').find((b) => b.text() === 'Archive');
+    expect(off?.attributes('disabled')).toBeDefined();
+    expect(off?.attributes('title')).toBe('A card in progress cannot be archived');
+    expect(archive).toHaveBeenCalledTimes(1);
+    archive.mockRestore();
+    busy.unmount();
+    document.body.innerHTML = '';
+  });
+
+  it('в чате с ответом есть «Archive», в чате без ответа её нет; по клику чат уходит в архив', async () => {
+    const archive = vi.spyOn(api, 'archiveThread').mockResolvedValue({ q: 'x' });
+    stubServer(() => board());
+    const waiting = mount(ThreadView, { props: { thread: thread([agent('Вопрос')]) } });
+    expect(waiting.findAll('button').some((b) => b.text() === 'Archive')).toBe(false);
+    waiting.unmount();
+    activeThread.value = '2026-11-23T100000Z-aaaa1111-001-x-q';
+    const answered = mount(ThreadView, { props: { thread: thread([agent('Вопрос'), owner('Ответ')]) } });
+    const button = answered.findAll('button').find((b) => b.text() === 'Archive');
+    void button?.trigger('click');
+    await flushPromises();
+    expect(archive).toHaveBeenCalledWith('2026-11-23T100000Z-aaaa1111-001-x-q');
+    expect(activeThread.value).toBeNull();
+    archive.mockRestore();
+    answered.unmount();
+  });
+
+  it('окно архива: карточки и чаты одним списком, новые сверху; поиск сужает; «Restore» возвращает', async () => {
+    const unCard = vi.spyOn(api, 'unarchiveCard').mockResolvedValue({ card: card({ column: 'done' }) });
+    const unThread = vi.spyOn(api, 'unarchiveThread').mockResolvedValue({ q: 'x' });
+    const newer = archivedCard({
+      id: '010-newer',
+      name: 'app-010-newer',
+      title: 'Новее',
+      archivedAt: '2026-12-01T09:00:00Z',
+    });
+    const snapshot = (): BoardState => withArchive([newer, archivedCard()], [archivedThread()]);
+    stubServer(snapshot);
+    state.value = snapshot();
+    const wrapper = mount(ArchiveModal, { attachTo: document.body, global: { provide: { [MODAL_ID]: 1 } } });
+    expect(wrapper.findAll('.archive-main b').map((b) => b.text())).toEqual(['Новее', 'Старая задача', 'Option A?']);
+    expect(wrapper.findAll('.archive-kind').map((k) => k.text())).toEqual(['card', 'card', 'chat']);
+    // у чата видно его карточку — даже когда она лежит в том же архиве
+    expect(wrapper.findAll('.archive-meta')[2]?.text()).toBe('chat · Старая задача');
+    expect(wrapper.findAll('.archive-meta')[1]?.text()).toBe('009-old · Приложение · P2 · done/');
+    await wrapper.find('input').setValue('option');
+    expect(wrapper.findAll('.archive-main b').map((b) => b.text())).toEqual(['Option A?']);
+    await wrapper.find('input').setValue('нет такого');
+    expect(wrapper.find('.empty').text()).toBe('Nothing found');
+    await wrapper.find('input').setValue('');
+    const buttons = wrapper.findAll('.archive-row button');
+    expect(buttons.map((b) => b.text())).toEqual(['Restore', 'Restore', 'Restore']);
+    await buttons[1]?.trigger('click');
+    await flushPromises();
+    expect(unCard).toHaveBeenCalledWith('app-009-old');
+    await buttons[2]?.trigger('click');
+    await flushPromises();
+    expect(unThread).toHaveBeenCalledWith('2026-11-29T100000Z-aaaa1111-009-old-q');
+    // уведомления других тестов живут свои 4,5 секунды — смотрим последние два
+    expect(toasts.value.slice(-2).map((x) => x.text)).toEqual([
+      'Card restored to done',
+      'Chat restored — it is back in the Chat list',
+    ]);
+    unCard.mockRestore();
+    unThread.mockRestore();
+    wrapper.unmount();
+    document.body.innerHTML = '';
+  });
+
+  it('пустой архив говорит об этом; кнопка в шапке открывает окно, ?archive=1 — то же самое', async () => {
+    stubServer(() => board());
+    const empty = mount(ArchiveModal, { attachTo: document.body, global: { provide: { [MODAL_ID]: 1 } } });
+    expect(empty.find('.empty').text()).toBe('The archive is empty');
+    empty.unmount();
+    document.body.innerHTML = '';
+    const wrapper = mount(App, { attachTo: document.body });
+    await flushPromises();
+    await flushPromises();
+    const button = wrapper.findAll('button').find((b) => b.text() === 'Archive');
+    expect(button).toBeDefined();
+    await button?.trigger('click');
+    await flushPromises();
+    expect(document.body.querySelectorAll('.archive-query').length).toBe(1);
+    expect(window.location.search).toContain('archive=1');
+    expect(document.body.textContent).toContain('The archive is empty');
+    wrapper.unmount();
+    document.body.innerHTML = '';
+    window.history.replaceState(null, '', '/?archive=1');
+    const again = mount(App, { attachTo: document.body });
+    await flushPromises();
+    await flushPromises();
+    expect(document.body.querySelectorAll('.archive-query').length).toBe(1);
+    again.unmount();
+    document.body.innerHTML = '';
+  });
+
+  it('по-русски окно и кнопки говорят по-русски', () => {
+    stubServer(() => withArchive([archivedCard()], []));
+    state.value = withArchive([archivedCard()], []);
+    setLocale('ru');
+    const wrapper = mount(ArchiveModal, { attachTo: document.body, global: { provide: { [MODAL_ID]: 1 } } });
+    expect(wrapper.find('h3').text()).toBe('Архив');
+    expect(wrapper.find('input').attributes('placeholder')).toBe('Поиск в архиве');
+    expect(wrapper.find('.archive-kind').text()).toBe('карточка');
+    expect(wrapper.find('.archive-row button').text()).toBe('Восстановить');
+    expect(t('Card restored to {column}', { column: 'done' })).toBe('Карточка восстановлена в done');
     wrapper.unmount();
     document.body.innerHTML = '';
   });

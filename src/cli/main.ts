@@ -18,7 +18,19 @@ import {
   cmdShow,
 } from './agent.js';
 import { Fail } from '../core/errors.js';
-import { cmdCardAdd, cmdCheck, cmdFix, cmdLog, cmdMv, cmdPrompt, cmdShell, cmdStamp, cmdUnblock } from './manage.js';
+import {
+  cmdArchive,
+  cmdCardAdd,
+  cmdCheck,
+  cmdFix,
+  cmdLog,
+  cmdMv,
+  cmdPrompt,
+  cmdShell,
+  cmdStamp,
+  cmdUnarchive,
+  cmdUnblock,
+} from './manage.js';
 import { cmdAccess, cmdInit, cmdUi } from './setup.js';
 import { say, sayError } from './io.js';
 
@@ -44,7 +56,7 @@ Start
 
 Agent   (board: --board <path> → $VIBOARD_BOARD → the default folder, see «Board folder»; tag: --session or $VIBOARD_SESSION)
   viboard session                          new session tag
-  viboard ls [column]                      cards: P · id · project · lock · title
+  viboard ls [column | archive]            cards: P · id · project · lock · title
   viboard show <id> [--log]                card: path, README, log entries
   viboard find <id|fragment>               path to the card
   viboard claim <id> [--force]             take it: lock → entry → doing/
@@ -54,6 +66,8 @@ Agent   (board: --board <path> → $VIBOARD_BOARD → the default folder, see «
   viboard review <id> <text | --file F>    done, ready for review: entry + review/
   viboard pass <id> [text]                 verdict: done/ + entry in the board log/
   viboard fail <id> <finding | --file F>   verdict: back to doing/
+  viboard archive <id>                     the card and its threads → archive/ (a free card only)
+  viboard unarchive <id>                   archive/ → back to the column it came from (no such column — todo/)
 
 Manager
   viboard check                            the pass checklist; exit code 1 — there are warnings
@@ -96,6 +110,8 @@ const COMMANDS: Record<string, Handler> = {
   fix: cmdFix,
   mv: cmdMv,
   unblock: cmdUnblock,
+  archive: cmdArchive,
+  unarchive: cmdUnarchive,
   log: cmdLog,
   prompt: cmdPrompt,
   shell: () => cmdShell(),

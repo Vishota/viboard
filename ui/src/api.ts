@@ -1,5 +1,6 @@
 import type {
   AccessState,
+  ArchivedCard,
   BoardState,
   CardDetail,
   CardPatch,
@@ -71,6 +72,11 @@ export const api = {
   deleteColumn: (name: string): Promise<{ deleted: string }> => post('/api/columns', { action: 'delete', name }),
   addProject: (body: { name: string; path: string }): Promise<{ project: Project }> => post('/api/project', body),
   sendMessage: (thread: string, text: string): Promise<{ file: string }> => post('/api/chat', { q: thread, text }),
+  /** Архив (карточка 168): карточка уходит и возвращается вместе со своими чатами, чат — сам. */
+  archiveCard: (name: string): Promise<{ card: ArchivedCard }> => post('/api/card/archive', { name }),
+  unarchiveCard: (name: string): Promise<{ card: CardSummary }> => post('/api/card/unarchive', { name }),
+  archiveThread: (thread: string): Promise<{ q: string }> => post('/api/thread/archive', { q: thread }),
+  unarchiveThread: (thread: string): Promise<{ q: string }> => post('/api/thread/unarchive', { q: thread }),
   attachCard: (name: string, file: Blob, filename: string): Promise<{ file: string }> =>
     upload(`/api/attach?${query({ card: name, name: filename })}`, file),
   attachThread: (thread: string, file: Blob, name: string): Promise<{ file: string }> =>

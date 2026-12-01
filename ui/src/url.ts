@@ -1,9 +1,10 @@
 // Карточка 072: что открыто — видно в адресе, и ссылка открывает то же самое.
-// ?card=<имя> · ?thread=<тред>&chat=1 · ?agent · ?access · ?board · ?help · ?task — стек окон по порядку.
+// ?card=<имя> · ?thread=<тред>&chat=1 · ?agent · ?archive · ?access · ?board · ?help · ?task — стек окон по порядку.
 
 import { watch } from 'vue';
 import AccessModal from './components/AccessModal.vue';
 import AgentModal from './components/AgentModal.vue';
+import ArchiveModal from './components/ArchiveModal.vue';
 import BoardModal from './components/BoardModal.vue';
 import CardModal from './components/CardModal.vue';
 import HelpModal from './components/HelpModal.vue';
@@ -22,6 +23,7 @@ interface Opening {
 /** Порядок восстановления: так же, как их открывали бы рукой. */
 const OPENINGS: readonly Opening[] = [
   { key: 'agent', component: AgentModal },
+  { key: 'archive', component: ArchiveModal },
   { key: 'access', component: AccessModal },
   { key: 'board', component: BoardModal },
   { key: 'help', component: HelpModal },

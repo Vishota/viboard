@@ -100,6 +100,15 @@ function attach(event: Event): void {
   void run(api.attachCard(props.name, file, file.name));
 }
 
+/** Карточка 168: в архив — обратимо, поэтому без подтверждения; вернуть можно из окна архива. */
+function archive(): void {
+  if (!detail.value) return;
+  void run(api.archiveCard(props.name), () => {
+    toast(t('Card archived — restore it from the Archive window'), 'ok');
+    closeModal(modalId);
+  });
+}
+
 async function remove(): Promise<void> {
   const title = detail.value?.card.title ?? '';
   const ok = await confirmDialog({
@@ -178,6 +187,19 @@ async function copyForAgent(): Promise<void> {
         <button v-if="thread" type="button" class="btn-sec" @click="openThread">{{ t('Chat') }}</button>
         <button type="button" class="btn-sec" @click="copyForAgent">{{ t('Copy for agent') }}</button>
         <span class="grow" />
+        <button
+          type="button"
+          class="btn-sec"
+          :disabled="detail.card.lockedBy !== null"
+          :title="
+            detail.card.lockedBy !== null
+              ? t('A card in progress cannot be archived')
+              : t('Archive the card with its chats — restore it from the Archive window')
+          "
+          @click="archive"
+        >
+          {{ t('Archive') }}
+        </button>
         <button type="button" class="btn-danger" @click="remove">{{ t('Delete') }}</button>
       </div>
     </template>

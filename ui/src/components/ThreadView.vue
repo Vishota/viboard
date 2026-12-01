@@ -3,7 +3,7 @@ import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import type { Thread } from '@core/types';
 import { api } from '../api';
 import { draftOf, saveDraft } from '../drafts';
-import { cardTitle, state, sync } from '../store';
+import { activeThread, cardTitle, state, sync } from '../store';
 import { openModal, toast } from '../modal';
 import CardModal from './CardModal.vue';
 import MessageBubble from './MessageBubble.vue';
@@ -37,6 +37,8 @@ const IGNORED =
   'The owner ignored this question: it is no longer relevant. Do not wait for an answer — read the whole thread and continue.';
 /** Игнорировать можно вопрос, который ещё ждёт владельца. */
 const canIgnore = computed(() => !props.thread.answered && props.thread.messages.length > 0);
+/** Карточка 168: в архив уходят только чаты с ответом — вопрос без ответа сначала отвечают или игнорируют. */
+const canArchive = computed(() => props.thread.answered);
 const list = ref<HTMLElement | null>(null);
 const input = ref<HTMLTextAreaElement | null>(null);
 const fileInput = ref<HTMLInputElement | null>(null);
@@ -120,6 +122,41 @@ async function send(text: string): Promise<void> {
   }
 }
 
+/** Карточка 168: чат — в архив; панель возвращается к списку, восстановление — из окна архива. */
+async function archive(): Promise<void> {
+  if (busy.value) return;
+  busy.value = true;
+  try {
+    await api.archiveThread(props.thread.dir);
+    activeThread.value = null;
+    await sync();
+    toast(t('Chat archived — restore it from the Archive window'), 'ok');
+  } catch (e) {
+    toast(e instanceof Error ? e.message : String(e));
+  } finally {
+    busy.value = false;
+  }
+}
+
+/** Карточка 170: «Игнорировать» шлёт в чат сообщение владельца — агент читает его со всем тредом и не ждёт ответа.
+ *  Карточка 168: чат уходит в архив. Набранный черновик не трогаем — он вернётся вместе с чатом. */
+async function ignore(): Promise<void> {
+  if (busy.value) return;
+  busy.value = true;
+  try {
+    await api.sendMessage(props.thread.dir, IGNORED);
+    await api.archiveThread(props.thread.dir);
+    activeThread.value = null;
+    await sync();
+    toast(t('Question ignored — the chat is in the Archive window'), 'ok');
+  } catch (e) {
+    toast(e instanceof Error ? e.message : String(e));
+    await sync(); // сообщение могло уйти до того, как архив отказал
+  } finally {
+    busy.value = false;
+  }
+}
+
 function onKeydown(event: KeyboardEvent): void {
   if (event.key === 'Enter' && !event.shiftKey) {
     event.preventDefault();
@@ -167,11 +204,25 @@ async function attach(event: Event): Promise<void> {
         v-if="canIgnore"
         type="button"
         class="btn-sec btn-mini"
-        :title="t('Ignore the question: a message goes to the chat, the agent will not wait for an answer')"
+        :title="
+          t(
+            'Ignore the question: a message goes to the chat, the agent will not wait for an answer; the chat goes to the archive',
+          )
+        "
         :disabled="busy"
-        @click="send(IGNORED)"
+        @click="ignore"
       >
         {{ t('Ignore') }}
+      </button>
+      <button
+        v-if="canArchive"
+        type="button"
+        class="btn-sec btn-mini"
+        :title="t('Archive the chat — restore it from the Archive window')"
+        :disabled="busy"
+        @click="archive"
+      >
+        {{ t('Archive') }}
       </button>
       <button type="button" class="icon-btn" :title="t('Close')" @click="emit('close')">✕</button>
     </header>

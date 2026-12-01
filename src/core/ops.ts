@@ -21,6 +21,7 @@ import { Fail } from './errors.js';
 import { ensureDir, movePath, writeAtomic } from './fs.js';
 import { emptyDoc, formatDoc, type FieldValue } from './frontmatter.js';
 import {
+  ARCHIVE_DIR,
   LABEL_RE,
   LEGACY_LOCK,
   LOCK,
@@ -206,6 +207,9 @@ export function addColumn(board: string, name: string): string {
   const n = name.trim();
   if (!COLUMN_NAME_RE.test(n))
     throw new Fail('a column name is lowercase Latin letters, digits and hyphens, 2–24 characters');
+  // карточка 168: archive/ — папка архива, колонкой ей не стать
+  if (n === ARCHIVE_DIR)
+    throw new Fail(`«${n}» is the archive folder, not a column — viboard archive <id> puts cards there`);
   const columns = readColumns(board);
   if (columns.includes(n)) throw new Fail(`column «${n}» already exists`);
   ensureDir(join(board, n));
