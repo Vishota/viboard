@@ -11,6 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- **The project chip in the chat list** (175, found by the owner live). With a long chat title the chip shrank together with the title — to «Vis…» — and the project could not be told. Now the title gives way and the project name reads in full.
 - **Markdown in chats** (171). What agents write is rendered properly: bold text with inline code or a link inside (17 of 74 real messages on a board showed raw asterisks), lines indented under a list item, nested lists, code indented by four spaces, table separators with alignment. A line that continues an option stays in the option button instead of disappearing. The protocol now says: write valid Markdown.
 
 ### Changed
