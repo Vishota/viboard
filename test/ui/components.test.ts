@@ -28,6 +28,7 @@ import {
   stopPolling,
   sync,
 } from '../../ui/src/store';
+import { api } from '../../ui/src/api';
 import { locale, setLocale, t } from '../../ui/src/i18n';
 
 const T = Date.parse('2026-11-23T10:00:00Z');
@@ -905,6 +906,78 @@ describe('удалённый доступ (UD-55)', () => {
     expect(wrapper.find('[role=tablist]').exists()).toBe(false);
     expect(wrapper.text()).toContain('This board is opened from another computer');
     expect(wrapper.find('input[name=access-code]').exists()).toBe(true);
+    wrapper.unmount();
+    document.body.innerHTML = '';
+  });
+});
+
+describe('markdown в чате (карточка 171)', () => {
+  it('варианты: строка с отступом под вариантом продолжает его; звёздочка и плюс — тоже маркер', () => {
+    const first = [
+      'Вопрос',
+      '## Options',
+      '- **A** — первый вариант,',
+      '  продолжение варианта',
+      '* второй вариант',
+      '+ третий',
+      '## Дальше',
+      '- не вариант',
+    ].join('\n');
+    const wrapper = mount(ThreadView, { props: { thread: thread([agent(first)]) } });
+    expect(wrapper.findAll('.variants button').map((b) => b.text())).toEqual([
+      'A — первый вариант, продолжение варианта',
+      'второй вариант',
+      'третий',
+    ]);
+    wrapper.unmount();
+  });
+
+  it('пузырь агента: акцент с кодом внутри, варианты под пунктом и вложенный список рисуются как разметка', () => {
+    const body = [
+      '**Журнал `x` готов.**',
+      '',
+      '1. Пункт:',
+      '   а) поправить;',
+      '   б) оставить.',
+      '- пункт',
+      '  - вложенный',
+    ].join('\n');
+    const wrapper = mount(ThreadView, { props: { thread: thread([agent(body)]) } });
+    // innerHTML, а не .html(): тест-утилита расставляет переносы между блочными тегами
+    const html = wrapper.find('.msg.agent .md').element.innerHTML;
+    expect(html).toContain('<strong>Журнал <code>x</code> готов.</strong>');
+    expect(html).not.toContain('**');
+    expect(html).toContain('Пункт:<br>а) поправить;<br>б) оставить.');
+    expect(html).toContain('<ul><li><p>пункт</p><ul><li>вложенный</li></ul></li></ul>');
+    wrapper.unmount();
+  });
+});
+
+describe('кнопка «игнорировать вопрос» (карточка 170)', () => {
+  afterEach(() => {
+    window.history.replaceState(null, '/', '/');
+    localStorage.clear();
+  });
+
+  it('в треде, который ждёт владельца, есть кнопка; по клику в чат уходит сообщение владельца', async () => {
+    const send = vi.spyOn(api, 'sendMessage').mockResolvedValue({ file: 'x' });
+    stubServer(() => board());
+    const wrapper = mount(ThreadView, { props: { thread: thread([agent('Вариант A или B?')]) } });
+    const ignore = wrapper.findAll('button').find((b) => b.text() === 'Ignore');
+    expect(ignore).toBeDefined();
+    void ignore?.trigger('click');
+    await flushPromises();
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send.mock.calls[0]?.[1]).toContain('The owner ignored this question');
+    send.mockRestore();
+    wrapper.unmount();
+    document.body.innerHTML = '';
+  });
+
+  it('после ответа владельца кнопки нет', () => {
+    stubServer(() => board());
+    const wrapper = mount(ThreadView, { props: { thread: thread([agent('Вопрос'), owner('Ответ')]) } });
+    expect(wrapper.findAll('button').some((b) => b.text() === 'Ignore')).toBe(false);
     wrapper.unmount();
     document.body.innerHTML = '';
   });

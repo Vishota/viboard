@@ -50,7 +50,7 @@ Agent   (board: --board <path> → $VIBOARD_BOARD → the default folder, see «
   viboard claim <id> [--force]             take it: lock → entry → doing/
   viboard note <id> <text | --file F>      entry in the card log/
   viboard ask <id> <question | --file F>   ask the owner: thread + blocked/
-                                         one question per thread: the owner picks one option in a thread
+                                         one question per thread, in Markdown: the owner picks one option in a thread
   viboard review <id> <text | --file F>    done, ready for review: entry + review/
   viboard pass <id> [text]                 verdict: done/ + entry in the board log/
   viboard fail <id> <finding | --file F>   verdict: back to doing/

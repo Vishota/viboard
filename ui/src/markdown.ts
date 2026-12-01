@@ -1,4 +1,4 @@
-// Markdown для текстов агентов: заголовки, списки, цитаты, код, таблицы, ссылки.
+// Markdown для текстов агентов: заголовки, списки (в том числе вложенные), цитаты, код, таблицы, ссылки.
 // Безопасно по построению: весь текст экранируется, разметка строится поверх экранированного,
 // ссылками становятся только http(s) и mailto.
 
@@ -33,13 +33,16 @@ const anchor = (url: string, label: string): string =>
 
 /** Адреса распознаются на сыром тексте — до экранирования, чтобы не экранировать их дважды. */
 function linkify(raw: string, s: Stash): string {
-  return raw
-    .replace(/\[([^\]\n]+)\]\(([^)\s]+)\)/gu, (match, label: string, url: string) =>
-      SAFE_URL.test(url) ? stash(s, anchor(url, escapeHtml(label))) : match,
-    )
-    .replace(/(^|[\s(])(https?:\/\/[^\s<)"']+)/gu, (_match, before: string, url: string) =>
-      stash(s, `${before}${anchor(url, escapeHtml(url))}`),
-    );
+  return (
+    raw
+      .replace(/\[([^\]\n]+)\]\(([^)\s]+)\)/gu, (match, label: string, url: string) =>
+        SAFE_URL.test(url) ? stash(s, anchor(url, escapeHtml(label))) : match,
+      )
+      // маркер стопки в адрес не входит: «https://a.b`код`» — адрес до маркера
+      .replace(/(^|[\s(])(https?:\/\/[^\s<)"'\uE000]+)/gu, (_match, before: string, url: string) =>
+        stash(s, `${before}${anchor(url, escapeHtml(url))}`),
+      )
+  );
 }
 
 /** Жирный и курсив — уже на экранированном тексте. */
@@ -49,16 +52,14 @@ const emphasis = (escaped: string): string =>
     .replace(/(?<!\*)\*([^*\n]+)\*(?!\*)/gu, '<em>$1</em>')
     .replace(/(?<!\w)_([^_\n]+)_(?!\w)/gu, '<em>$1</em>');
 
-/** Строка без блочной структуры: код, ссылки, жирный, курсив. */
+/**
+ * Строка без блочной структуры: код, ссылки, жирный, курсив. Код прячется первым — разметка и ссылки
+ * не действуют внутри `…`; акценты идут последними, по всей строке: иначе акцент, внутри которого стоит
+ * код («**текст `код` текст**»), рвался на части, и звёздочки оставались на экране (карточка 171).
+ */
 function inline(raw: string, s: Stash): string {
-  return raw
-    .split(/(`[^`\n]+`)/u)
-    .map((part, i) => {
-      // код — первым: разметка и ссылки не действуют внутри `…`
-      if (i % 2 === 1) return stash(s, `<code>${escapeHtml(part.slice(1, -1))}</code>`);
-      return emphasis(escapeHtml(linkify(part, s)));
-    })
-    .join('');
+  const withCode = raw.replace(/(`[^`\n]+`)/gu, (code) => stash(s, `<code>${escapeHtml(code.slice(1, -1))}</code>`));
+  return emphasis(escapeHtml(linkify(withCode, s)));
 }
 
 const cells = (row: string): string[] =>
@@ -67,9 +68,111 @@ const cells = (row: string): string[] =>
     .split('|')
     .map((c) => c.trim());
 
+/** Строка-разделитель таблицы: «|---|», «|:---:|», «|-|». */
+const SEPARATOR = /^\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?$/u;
+/** Пункт списка: отступ, маркер, текст. */
+const ITEM = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/u;
+const isOrdered = (marker: string): boolean => /^\d/u.test(marker);
+const leadingSpaces = (line: string): number => line.length - line.trimStart().length;
+
+/** Блок пункта списка: абзац (строки) или вложенный список (готовый html). */
+type Block = { lines: string[] } | { html: string };
+
+const htmlParagraph = (lines: string[], s: Stash): string => `<p>${lines.map((l) => inline(l, s)).join('<br>')}</p>`;
+
+/** Пункт из одного абзаца — без <p>; из нескольких блоков — абзацы в <p>, вложенный список как есть. */
+function renderItem(blocks: Block[], s: Stash): string {
+  const only = blocks.length === 1 ? blocks[0] : undefined;
+  if (only !== undefined && 'lines' in only) return only.lines.map((l) => inline(l, s)).join('<br>');
+  return blocks.map((block) => ('lines' in block ? htmlParagraph(block.lines, s) : block.html)).join('');
+}
+
+/**
+ * Список от строки start: пункты лежат на отступе base. Глубже — вложенный список или продолжение
+ * пункта (его следующий абзац); без отступа сразу за строкой пункта — продолжение его абзаца.
+ * Пустая строка кончает список, если дальше нет текста с отступом (карточка 171: варианты «а) …»
+ * с отступом под нумерованным пунктом уходили в отдельный абзац и ломали список).
+ */
+function parseList(lines: string[], start: number, base: number, s: Stash): { html: string; next: number } {
+  const first = ITEM.exec(lines[start] ?? '');
+  const ordered = first !== null && isOrdered(first[2] ?? '');
+  const items: Block[][] = [];
+  let blocks: Block[] = [];
+  let para: string[] = [];
+  let open = false;
+  let afterBlank = false;
+  const closeParagraph = (): void => {
+    if (para.length > 0) blocks.push({ lines: para });
+    para = [];
+  };
+  const closeItem = (): void => {
+    closeParagraph();
+    if (open) items.push(blocks);
+    blocks = [];
+    open = false;
+  };
+  let i = start;
+  while (i < lines.length) {
+    const line = lines[i] ?? '';
+    const indent = leadingSpaces(line);
+    const trimmed = line.trim();
+    if (trimmed === '') {
+      let look = i + 1;
+      while (look < lines.length && (lines[look] ?? '').trim() === '') look += 1;
+      if (look >= lines.length || leadingSpaces(lines[look] ?? '') < base + 2) break;
+      closeParagraph();
+      i = look;
+      afterBlank = true;
+      continue;
+    }
+    if (indent < base) break; // мельче — это уже уровень родителя
+    const item = ITEM.exec(line);
+    if (item !== null && indent <= base + 1) {
+      // другой вид маркера на этом уровне — уже другой список
+      if (isOrdered(item[2] ?? '') !== ordered) break;
+      closeItem();
+      open = true;
+      para.push(item[3] ?? '');
+      i += 1;
+      afterBlank = false;
+      continue;
+    }
+    if (indent >= base + 2) {
+      // после пустой строки — новый абзац пункта; сразу за строкой пункта — продолжение его абзаца
+      if (item !== null || afterBlank) closeParagraph();
+      if (item !== null) {
+        const nested = parseList(lines, i, indent, s);
+        blocks.push({ html: nested.html });
+        i = nested.next;
+      } else {
+        para.push(trimmed);
+        i += 1;
+      }
+      afterBlank = false;
+      continue;
+    }
+    if (para.length > 0) {
+      para.push(trimmed);
+      i += 1;
+      continue;
+    }
+    break;
+  }
+  closeItem();
+  const tag = ordered ? 'ol' : 'ul';
+  return {
+    html: `<${tag}>${items.map((item) => `<li>${renderItem(item, s)}</li>`).join('')}</${tag}>`,
+    next: i,
+  };
+}
+
 /** Превращает markdown в безопасный HTML (результат пригоден для v-html). */
 export function renderMarkdown(source: string): string {
-  const lines = source.replace(/\r\n?/gu, '\n').split('\n');
+  // табуляция в начале строки считается за четыре пробела: отступы списков и кода считаются одинаково
+  const lines = source
+    .replace(/\r\n?/gu, '\n')
+    .split('\n')
+    .map((l) => l.replace(/^\t+/gu, (tabs) => '    '.repeat(tabs.length)));
   const s: Stash = { html: [] };
   const out: string[] = [];
   let paragraph: string[] = [];
@@ -116,24 +219,28 @@ export function renderMarkdown(source: string): string {
       out.push(`<blockquote>${quote.map((q) => `<p>${inline(q, s)}</p>`).join('')}</blockquote>`);
       continue;
     }
-    const ordered = /^\d+[.)]\s/u.test(trimmed);
-    if (ordered || /^[-*+]\s/u.test(trimmed)) {
+    const item = ITEM.exec(line);
+    if (item !== null && leadingSpaces(line) <= 3) {
       flush();
-      const item = ordered ? /^\d+[.)]\s+(.*)$/u : /^[-*+]\s+(.*)$/u;
-      const items: string[] = [];
-      while (i < lines.length) {
-        const match = item.exec((lines[i] ?? '').trim());
-        if (!match) break;
-        items.push(match[1] ?? '');
+      const list = parseList(lines, i, leadingSpaces(line), s);
+      out.push(list.html);
+      i = list.next - 1;
+      continue;
+    }
+    // код с отступом в четыре пробела — после пустой строки или в начале текста
+    if (/^ {4,}\S/u.test(line) && paragraph.length === 0 && (i === 0 || (lines[i - 1] ?? '').trim() === '')) {
+      const code: string[] = [];
+      while (i < lines.length && ((lines[i] ?? '').trim() === '' || /^ {4,}/u.test(lines[i] ?? ''))) {
+        code.push((lines[i] ?? '').slice(4));
         i += 1;
       }
+      while (code.length > 0 && (code.at(-1) ?? '').trim() === '') code.pop();
+      if (code.length > 0) out.push(`<pre><code>${escapeHtml(code.join('\n'))}</code></pre>`);
       i -= 1;
-      const tag = ordered ? 'ol' : 'ul';
-      out.push(`<${tag}>${items.map((text) => `<li>${inline(text, s)}</li>`).join('')}</${tag}>`);
       continue;
     }
     const next = (lines[i + 1] ?? '').trim();
-    if (trimmed.startsWith('|') && /^\|?\s*:?-{2,}/u.test(next)) {
+    if (trimmed.startsWith('|') && next.includes('|') && SEPARATOR.test(next)) {
       flush();
       const head = cells(trimmed);
       i += 2; // строка-разделитель

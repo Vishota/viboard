@@ -132,6 +132,9 @@ const ru: Record<string, string> = {
   'This board is opened from another computer: access to it is managed in the window «Remote access» on that one. Here you can connect to a different device.':
     'Эта доска открыта с другого компьютера: доступом к ней управляют в окне «Удалённый доступ» на нём. Здесь можно подключиться к другому устройству.',
   key: 'ключ',
+  Ignore: 'Игнорировать',
+  'Ignore the question: a message goes to the chat, the agent will not wait for an answer':
+    'Игнорировать вопрос: в чат уйдёт сообщение, агент не будет ждать ответа',
   Chat: 'Чат',
   'Clear filters': 'Сбросить фильтры',
   Close: 'Закрыть',

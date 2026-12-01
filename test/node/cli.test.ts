@@ -34,8 +34,11 @@ describe('version and help', () => {
   // Карточка 169: один тред — один вопрос. Правило должно звучать в трёх местах, откуда его
   // читает агент: протокол доски, справка и задание для новой сессии.
   it('one thread — one question: the protocol, the help and the briefing say it (169)', () => {
-    expect(readFileSync(join(PROTOCOL_DIR, 'AGENTS.md'), 'utf8')).toContain('**One thread — one question.**');
-    expect(instant(parseArgs(['--help']))).toContain('one question per thread');
+    const protocol = readFileSync(join(PROTOCOL_DIR, 'AGENTS.md'), 'utf8');
+    expect(protocol).toContain('**One thread — one question.**');
+    // карточка 171: тот же пункт говорит, чем писать — валидным Markdown
+    expect(protocol).toContain('The thread is rendered as Markdown — write valid Markdown.');
+    expect(instant(parseArgs(['--help']))).toContain('one question per thread, in Markdown');
     expect(Object.values(promptSet({ board: 'C:/boards/demo', cli: 'viboard' })).join('\n')).toContain(
       'One question — one thread.',
     );
@@ -123,6 +126,19 @@ describe('show печатает вопрос и ответ владельца', 
     expect(shown).toContain('The last word of the owner.');
     expect(shown.indexOf('Option A or option B?')).toBeLessThan(shown.indexOf('And the second question?'));
     expect(shown.indexOf('And the second question?')).toBeLessThan(shown.indexOf('The last word of the owner.'));
+    // карточка 170: сообщение «вопрос проигнорирован» агент читает на своём месте в переписке —
+    // и то, что написано после него
+    writeFileSync(
+      join(dir, '2026-11-26T100700Z-owner-msg.md'),
+      '---\nfrom: owner\n---\n\nThe owner ignored this question: it is no longer relevant. Do not wait for an answer — read the whole thread and continue.',
+    );
+    writeFileSync(join(dir, '2026-11-26T100800Z-aaaa1111-msg.md'), '---\nfrom: aaaa1111\n---\n\nПродолжаю без ответа.');
+    const ignored = questionsText(board, card.id);
+    expect(ignored).toContain('The owner ignored this question');
+    expect(ignored.indexOf('The owner ignored this question')).toBeLessThan(ignored.indexOf('Продолжаю без ответа.'));
+    expect(ignored.indexOf('The last word of the owner.')).toBeLessThan(
+      ignored.indexOf('The owner ignored this question'),
+    );
   });
 
   afterAll(() => {

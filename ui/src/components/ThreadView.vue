@@ -32,6 +32,11 @@ function restoreDraft(): void {
 }
 
 const busy = ref(false);
+/** Карточка 170: «Игнорировать» шлёт в тред сообщение владельца — агент читает его вместе со всем тредом и не ждёт ответа. */
+const IGNORED =
+  'The owner ignored this question: it is no longer relevant. Do not wait for an answer — read the whole thread and continue.';
+/** Игнорировать можно вопрос, который ещё ждёт владельца. */
+const canIgnore = computed(() => !props.thread.answered && props.thread.messages.length > 0);
 const list = ref<HTMLElement | null>(null);
 const input = ref<HTMLTextAreaElement | null>(null);
 const fileInput = ref<HTMLInputElement | null>(null);
@@ -48,16 +53,20 @@ const variantsAt = computed(() => {
 });
 /** Первое сообщение без раздела вариантов — они показываются кнопками. */
 const intro = computed(() => (variantsAt.value < 0 ? first.value : first.value.slice(0, variantsAt.value).trim()));
-const variants = computed(() =>
-  variantsAt.value < 0
-    ? []
-    : first.value
-        .slice(variantsAt.value)
-        .split('\n')
-        .filter((line) => line.startsWith('- '))
-        // разметку варианта убираем: кнопка и ответ владельца читаются как текст (найдено вживую: «**A.** путь»)
-        .map((line) => line.slice(2).trim().replaceAll('**', '')),
-);
+/** Вариант — строка пункта раздела; строка с отступом под ним продолжает вариант (карточка 171: продолжение терялось). */
+const variants = computed(() => {
+  if (variantsAt.value < 0) return [];
+  const options: string[] = [];
+  for (const line of first.value.slice(variantsAt.value).split('\n').slice(1)) {
+    if (/^#{1,6}\s/u.test(line)) break; // следующий раздел — варианты кончились
+    const option = /^\s*[-*+]\s+(.*)$/u.exec(line);
+    if (option?.[1] !== undefined) options.push(option[1]);
+    else if (/^\s+\S/u.test(line) && options.length > 0)
+      options[options.length - 1] = `${options.at(-1)} ${line.trim()}`;
+  }
+  // разметку варианта убираем: кнопка и ответ владельца читаются как текст (найдено вживую: «**A.** путь»)
+  return options.map((text) => text.replaceAll('**', ''));
+});
 /** Быстрые ответы — до первого ответа владельца, как в первом сообщении треда. */
 const quick = computed(() => variants.value.length > 0 && !props.thread.answered);
 
@@ -153,6 +162,16 @@ async function attach(event: Event): Promise<void> {
         @click="openCard"
       >
         {{ t('Open card') }}
+      </button>
+      <button
+        v-if="canIgnore"
+        type="button"
+        class="btn-sec btn-mini"
+        :title="t('Ignore the question: a message goes to the chat, the agent will not wait for an answer')"
+        :disabled="busy"
+        @click="send(IGNORED)"
+      >
+        {{ t('Ignore') }}
       </button>
       <button type="button" class="icon-btn" :title="t('Close')" @click="emit('close')">✕</button>
     </header>
