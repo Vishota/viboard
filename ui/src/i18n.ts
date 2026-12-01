@@ -214,6 +214,9 @@ const ru: Record<string, string> = {
   chat: 'чат',
   'Card restored to {column}': 'Карточка восстановлена в {column}',
   'Chat restored — it is back in the Chat list': 'Чат восстановлен — он снова в списке чатов',
+  // поиск по чатам (карточка 174)
+  'Search chats': 'Поиск по чатам',
+  'In the archive': 'В архиве',
 };
 
 export const locales: ReadonlyArray<{ id: Locale; label: string }> = [

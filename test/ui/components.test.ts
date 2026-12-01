@@ -743,6 +743,70 @@ describe('восстановление черновика (карточка 154)
   });
 });
 
+// --- поиск по чатам (карточка 174): по переписке, заголовку, id карточки и проекту; архив тоже находится ---
+describe('поиск по чатам (карточка 174)', () => {
+  it('находит чат по сообщению, по id карточки («вопрос по карточке 067») и по проекту', async () => {
+    const first = thread([agent('Archive or delete?')]);
+    const second: Thread = {
+      dir: '2026-11-24T100000Z-aaaa1111-067-zapros-q',
+      card: '067-zapros',
+      created: '2026-11-24T100000Z',
+      answered: true,
+      lastFrom: 'user',
+      messages: [agent('Как быть с токенами?'), owner('Никак.')],
+    };
+    const cards = [card(), card({ id: '067-zapros', name: 'app-067-zapros', slug: 'zapros', title: 'Запрос' })];
+    stubServer(() => board(cards));
+    state.value = { ...board(cards), questions: [first, second] };
+    chatOpen.value = true;
+    const wrapper = mount(ChatPanel, { attachTo: document.body });
+    const rows = (): string[] => wrapper.findAll('.thread-row b').map((b) => b.text());
+    expect(rows()).toEqual(['Задача', 'Запрос']);
+    await wrapper.find('.chat-query').setValue('067');
+    // id карточки находится, даже когда его нет ни в заголовке, ни в тексте
+    expect(rows()).toEqual(['Запрос']);
+    await wrapper.find('.chat-query').setValue('никак');
+    expect(rows()).toEqual(['Запрос']); // по ответу владельца, без учёта регистра
+    await wrapper.find('.chat-query').setValue('приложение');
+    expect(rows()).toEqual(['Задача', 'Запрос']); // по имени проекта
+    await wrapper.find('.chat-query').setValue('нет такого');
+    expect(wrapper.find('.chat-empty').text()).toBe('Nothing found');
+    wrapper.unmount();
+    document.body.innerHTML = '';
+  });
+
+  it('чат из архива находится по первой строке и возвращается кнопкой — и открывается', async () => {
+    const un = vi.spyOn(api, 'unarchiveThread').mockResolvedValue({ q: 'x' });
+    const old = thread([agent('Which colour for the button?'), owner('A — blue.')]);
+    const gone: ArchivedThread = {
+      dir: old.dir,
+      card: old.card,
+      created: old.created,
+      title: 'Which colour for the button?',
+    };
+    let restored = false; // после восстановления сервер отдаёт чат снова в списке
+    const withGone = (): BoardState => ({ ...board([card()]), archive: { cards: [], threads: [gone] } });
+    stubServer(() => (restored ? { ...board([card()]), questions: [old] } : withGone()));
+    state.value = withGone();
+    chatOpen.value = true;
+    const wrapper = mount(ChatPanel, { attachTo: document.body });
+    expect(wrapper.find('.chat-empty').text()).toBe('No messages'); // без запроса архив в список не мешается
+    await wrapper.find('.chat-query').setValue('colour');
+    const row = wrapper.find('.thread-row-archived');
+    expect(row.find('b').text()).toBe('Задача'); // заголовок чата — имя его карточки
+    expect(row.find('.thread-preview').text()).toBe('In the archive · Which colour for the button?');
+    restored = true;
+    await row.find('button').trigger('click');
+    await flushPromises();
+    expect(un).toHaveBeenCalledWith(old.dir);
+    expect(activeThread.value).toBe(old.dir);
+    expect(wrapper.find('.chat-thread').exists()).toBe(true);
+    un.mockRestore();
+    wrapper.unmount();
+    document.body.innerHTML = '';
+  });
+});
+
 describe('удалённый доступ (UD-55)', () => {
   const accessState = (extra: Partial<AccessState>): AccessState => ({
     tool: { state: 'ready', source: 'bundled' },

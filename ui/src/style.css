@@ -1425,3 +1425,28 @@ a {
   font-size: 11px;
   white-space: nowrap;
 }
+
+/* --- поиск по чатам (карточка 174): поле над списком; найденный в архиве чат возвращается из списка --- */
+
+.chat-search {
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.chat-query {
+  padding: 5px 9px;
+  font-size: 13px;
+}
+
+.thread-row-archived {
+  cursor: default;
+  align-items: center;
+}
+
+.thread-row-archived:hover {
+  background: none;
+}
+
+.thread-row-archived .btn-mini {
+  flex: 0 0 auto;
+}
