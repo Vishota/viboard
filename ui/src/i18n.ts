@@ -51,6 +51,20 @@ const ru: Record<string, string> = {
   Autostart: 'Автозапуск',
   'Open viboard when I sign in to the system': 'Открывать viboard при входе в систему',
   'Available in the desktop app.': 'Доступно в приложении viboard.',
+  // уведомления в Telegram через visendx (карточка 186)
+  Telegram: 'Telegram',
+  'Send new agent messages from the chats to Telegram': 'Слать новые сообщения агентов из чатов в Telegram',
+  'Not sent: {error}': 'Не отправлено: {error}',
+  'Not passed: {error}': 'Не передано: {error}',
+  'Goes through the visendx command. viboard does not store the token: type it once — it is passed to visendx.':
+    'Идёт через команду visendx. viboard не хранит токен: введите его один раз — он передаётся visendx.',
+  'Bot token — write-only': 'Токен бота — только на запись',
+  'Chat id (optional)': 'Chat id (необязательно)',
+  'Pass to visendx': 'Передать visendx',
+  'The token is passed to visendx.': 'Токен передан visendx.',
+  'Passing the token to visendx…': 'Передаю токен visendx…',
+  'Open Telegram and send /start to the bot — visendx is waiting for it (up to 2 minutes).':
+    'Откройте Telegram и отправьте боту /start — visendx ждёт его (до 2 минут).',
   'Board moved to {path}': 'Доска перенесена в {path}',
   'Briefing copied': 'Текст задания скопирован',
   'Briefing for a new session': 'Задание для новой сессии',

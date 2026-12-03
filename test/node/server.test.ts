@@ -10,6 +10,7 @@ import { Fail } from '../../src/core/errors.js';
 import { PROTOCOL_DIR } from '../../src/core/paths.js';
 import { ask, claim, createCard } from '../../src/core/ops.js';
 import { initBoard } from '../../src/core/setup.js';
+import type { TelegramControl } from '../../src/core/telegram.js';
 import type { BoardState, CardDetail } from '../../src/core/types.js';
 import { createBoardServer, listenWithFallback, type ServerOptions } from '../../src/server/server.js';
 
@@ -497,5 +498,50 @@ describe('автозапуск при входе (карточка 181)', () => 
     expect(foreign.status).toBe(403);
     expect(system.sets).toEqual([true]);
     await app.close();
+  });
+});
+
+describe('уведомления в Telegram (карточка 186)', () => {
+  it('без переключателя — выключен; с переключателем: состояние, включение, токен телом запроса; чужая страница — отказ', async () => {
+    // обычный сервер: config.json пуст — наблюдатель не запускается, состояние честное
+    const plain = await boot();
+    expect(JSON.parse((await call(plain.port, { path: '/api/telegram' })).body)).toEqual({
+      on: false,
+      lastError: null,
+    });
+    await plain.close();
+
+    const calls: string[] = [];
+    let on = false;
+    const control: TelegramControl = {
+      state: () => ({ on, lastError: null }),
+      set: (value) => {
+        calls.push(`set:${String(value)}`);
+        on = value;
+        return Promise.resolve({ on, lastError: null });
+      },
+      setupToken: (token, chatId) => {
+        calls.push(`token:${token}:${chatId}`);
+        return Promise.resolve({ on, lastError: null });
+      },
+      stop: () => calls.push('stop'),
+    };
+    const app = await boot({ telegram: control });
+    expect(JSON.parse((await call(app.port, { path: '/api/telegram' })).body)).toEqual({ on: false, lastError: null });
+    const enabled = await call(app.port, post(app.origin, '/api/telegram', { on: true }));
+    expect(JSON.parse(enabled.body)).toEqual({ on: true, lastError: null });
+    const foreign = await call(
+      app.port,
+      post(app.origin, '/api/telegram', { on: false }, { Origin: 'https://evil.example' }),
+    );
+    expect(foreign.status).toBe(403);
+    expect((await call(app.port, post(app.origin, '/api/telegram/token', { chatId: '@owner' }))).status).toBe(400);
+    const passed = await call(
+      app.port,
+      post(app.origin, '/api/telegram/token', { token: ' 000:fake ', chatId: ' @owner ' }),
+    );
+    expect(passed.status).toBe(200);
+    await app.close();
+    expect(calls).toEqual(['set:true', 'token:000:fake:@owner', 'stop']);
   });
 });

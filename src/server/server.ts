@@ -6,6 +6,7 @@ import { basename, extname, isAbsolute, join, relative } from 'node:path';
 import { randomBytes } from 'node:crypto';
 import http, { type IncomingMessage, type ServerResponse } from 'node:http';
 import { type Autostart } from '../core/autostart.js';
+import { createTelegramControl, type TelegramControl } from '../core/telegram.js';
 import { Fail } from '../core/errors.js';
 import { isRealFile, readFileSyncSafe, readText } from '../core/fs.js';
 import { APP } from '../core/names.js';
@@ -53,6 +54,8 @@ export interface ServerOptions {
   uiDir?: string;
   /** Автозапуск при входе (карточка 181): оболочка exe умеет им управлять, npm-версия — нет. */
   autostart?: Autostart;
+  /** Уведомления чатов в Telegram (карточка 186): заглушка для тестов; без неё — настоящий visendx. */
+  telegram?: TelegramControl;
   /** Команда CLI, которую протокол рекомендует агентам в промптах. */
   cli?: string;
 }
@@ -146,6 +149,8 @@ export function createBoardServer(options: ServerOptions): BoardServer {
     promptContext: { board: options.board, cli: options.cli ?? `npx ${APP}` },
     autostart: options.autostart,
   };
+  // карточка 186 (UD-65): наблюдатель чатов смотрит ту доску, что открыта сейчас — и умолкает с закрытием сервера
+  ctx.telegram = options.telegram ?? createTelegramControl(() => ctx.board);
 
   const server = http.createServer((req, res) => {
     void handle(req, res);
@@ -171,6 +176,7 @@ export function createBoardServer(options: ServerOptions): BoardServer {
     ...options.tunnel,
   });
   server.on('close', () => void access.close());
+  server.on('close', () => ctx.telegram?.stop()); // наблюдатель чатов (карточка 186) умолкает с сервером
 
   async function readJson(req: IncomingMessage): Promise<Record<string, unknown>> {
     const type = String(req.headers['content-type'] ?? '');

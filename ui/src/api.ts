@@ -11,6 +11,7 @@ import type {
   PromptName,
   SyncInfo,
 } from '@core/types';
+import type { TelegramState } from '@core/types';
 import { expectActivity } from './activity';
 
 /** Ошибка API с готовым текстом для владельца (сервер присылает { error }). */
@@ -108,6 +109,11 @@ export const api = {
   /** Автозапуск при входе (карточка 181): состояние спрашивается у системы, переключается только с этого устройства. */
   autostart: (): Promise<AutostartState> => get('/api/autostart'),
   autostartSet: (on: boolean): Promise<AutostartState> => post('/api/autostart', { on }),
+  /** Уведомления чатов в Telegram через visendx (карточка 186): токен — только на запись, уходит команде в stdin. */
+  telegram: (): Promise<TelegramState> => get('/api/telegram'),
+  telegramSet: (on: boolean): Promise<TelegramState> => post('/api/telegram', { on }),
+  telegramToken: (token: string, chatId: string): Promise<TelegramState> =>
+    post('/api/telegram/token', { token, chatId }),
   boardDefault: (): Promise<unknown> => post('/api/board/default'),
   /** Удалённый доступ (UD-55): состояние — без записи, остальное — действия владельца на этом устройстве. */
   access: (): Promise<AccessState> => get('/api/access'),

@@ -132,6 +132,7 @@ function stubServer(
 afterEach(() => {
   stopPolling();
   vi.unstubAllGlobals();
+  vi.useRealTimers(); // тест мог остановиться на поддельных интервалах
   state.value = null;
   locked.value = false; // без доступа не показываются окна доски — состояние не переживает тест
   authKind.value = 'password';
@@ -458,7 +459,7 @@ describe('локализация интерфейса (карточка 048)', (
         return Promise.resolve({ ok: true, status: 200, text: () => Promise.resolve(JSON.stringify(board())) });
       }
       const text = typeof init?.body === 'string' ? init.body : '';
-      calls.push(`${init?.method ?? 'GET'} ${url} ${text}`);
+      if (url === '/api/autostart') calls.push(`${init?.method ?? 'GET'} ${url} ${text}`); // Telegram окно спрашивает тоже
       // система «выключена», пока окно не включит её само
       const on = init?.method === 'POST' && (JSON.parse(text) as { on?: boolean }).on === true;
       return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ available: true, on }) });
@@ -489,6 +490,116 @@ describe('локализация интерфейса (карточка 048)', (
     expect(calls).toEqual(['GET /api/autostart ', 'POST /api/autostart {"on":true}']);
     expect(box()?.checked).toBe(true);
     expect(wrapper.find('.modal h3').text()).toBe('Settings');
+    wrapper.unmount();
+    document.body.innerHTML = '';
+  });
+
+  it('«Настройки»: Telegram — переключатель шлёт изменение; не ушло — ошибка видна; токен уходит один раз, поле пустеет (карточка 186)', async () => {
+    const calls: string[] = [];
+    let on = false;
+    let refuse = true; // visendx не отправил проверочную строку — сервер отказывает
+    let serverError: string | null = null; // ошибка наблюдателя — состояние сервера
+    const fetchMock = vi.fn((url: string, init?: RequestInit): Promise<object> => {
+      if (url === '/api/state') {
+        return Promise.resolve({ ok: true, status: 200, text: () => Promise.resolve(JSON.stringify(board())) });
+      }
+      const text = typeof init?.body === 'string' ? init.body : '';
+      if (url.startsWith('/api/telegram')) calls.push(`${init?.method ?? 'GET'} ${url} ${text}`); // автозапуск окно спрашивает тоже
+      if (url === '/api/telegram' && init?.method === 'POST') {
+        if (refuse) {
+          return Promise.resolve({
+            ok: false,
+            status: 400,
+            json: () => Promise.resolve({ error: 'bot token rejected' }),
+          });
+        }
+        on = (JSON.parse(text) as { on?: boolean }).on === true;
+      }
+      if (url === '/api/telegram/token') {
+        // visendx требует числовой chat id
+        if ((JSON.parse(text) as { chatId?: string }).chatId !== '4242') {
+          return Promise.resolve({
+            ok: false,
+            status: 400,
+            json: () => Promise.resolve({ error: 'the chat id must be numeric' }),
+          });
+        }
+        on = true;
+      }
+      return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ on, lastError: serverError }) });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] }); // окно сверяется с сервером по интервалу
+    const wrapper = mount(App, { attachTo: document.body });
+    await flushPromises();
+    await flushPromises();
+    void wrapper
+      .findAll('button')
+      .find((b) => b.text() === 'Settings')
+      ?.trigger('click');
+    await flushPromises();
+    await flushPromises();
+    const box = (): HTMLInputElement | null =>
+      [...document.body.querySelectorAll<HTMLInputElement>('.modal label')]
+        .find((l) => l.textContent?.includes('Send new agent messages from the chats to Telegram'))
+        ?.querySelector('input[type="checkbox"]') ?? null;
+    const flip = async (): Promise<void> => {
+      const toggle = box();
+      if (!toggle) throw new Error('the Telegram switch is not rendered');
+      toggle.checked = true;
+      toggle.dispatchEvent(new Event('change', { bubbles: true }));
+      await flushPromises();
+    };
+    expect(calls).toEqual(['GET /api/telegram ']);
+    expect(box()?.checked).toBe(false);
+    expect(document.body.textContent).toContain('Goes through the visendx command. viboard does not store the token');
+    // включение не прошло: сервер отказал — переключатель остаётся выключенным, причина видна
+    await flip();
+    expect(calls).toEqual(['GET /api/telegram ', 'POST /api/telegram {"on":true}']);
+    expect(box()?.checked).toBe(false);
+    expect(document.body.textContent).toContain('Not sent: bot token rejected'); // причина — у переключателя…
+    expect(document.body.querySelector('.modal .form-error')).toBeNull(); // …а не внизу окна
+    // visendx заработал — включение проходит
+    refuse = false;
+    await flip();
+    expect(calls).toHaveLength(3);
+    expect(box()?.checked).toBe(true);
+    // токен: уходит телом запроса вместе с chat id, поле пустеет сразу
+    const token = document.body.querySelector<HTMLInputElement>('.modal input[name="telegram-token"]');
+    const chat = document.body.querySelector<HTMLInputElement>('.modal input[name="telegram-chat"]');
+    const form = token?.closest('form');
+    if (!token || !chat || !form) throw new Error('the token form is not rendered');
+    expect(token.type).toBe('password');
+    const pass = async (chatId: string): Promise<void> => {
+      token.value = '000:fake'; // поле пустеет после каждой передачи — токен вводится заново
+      token.dispatchEvent(new Event('input', { bubbles: true }));
+      chat.value = chatId;
+      chat.dispatchEvent(new Event('input', { bubbles: true }));
+      await flushPromises();
+      form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+      await flushPromises();
+    };
+    // visendx отказал (chat id должен быть числом): причина — под формой, поле токена уже пусто
+    await pass('@owner');
+    expect(calls.at(-1)).toBe('POST /api/telegram/token {"token":"000:fake","chatId":"@owner"}');
+    expect(token.value).toBe('');
+    expect(document.body.querySelector('.modal .form-error')?.textContent).toBe(
+      'Not passed: the chat id must be numeric',
+    );
+    await pass('4242');
+    expect(calls.at(-1)).toBe('POST /api/telegram/token {"token":"000:fake","chatId":"4242"}');
+    expect(document.body.querySelector('.modal .form-error')).toBeNull();
+    expect(document.body.textContent).toContain('The token is passed to visendx.');
+    // ошибка наблюдателя приходит с сервера и там же гаснет — открытое окно сверяется каждые 5 секунд
+    serverError = 'connect ECONNREFUSED';
+    vi.advanceTimersByTime(5000);
+    await flushPromises();
+    expect(calls.at(-1)).toBe('GET /api/telegram ');
+    expect(document.body.textContent).toContain('Not sent: connect ECONNREFUSED');
+    serverError = null;
+    vi.advanceTimersByTime(5000);
+    await flushPromises();
+    expect(document.body.textContent).not.toContain('Not sent:');
     wrapper.unmount();
     document.body.innerHTML = '';
   });

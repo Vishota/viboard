@@ -5,6 +5,7 @@ import { statSync } from 'node:fs';
 import { join } from 'node:path';
 import { archiveCard, archiveThread, listArchive, unarchiveCard, unarchiveThread } from '../core/archive.js';
 import { autostartState, setAutostart, type Autostart } from '../core/autostart.js';
+import type { TelegramControl } from '../core/telegram.js';
 import { listCards, oneCard, readColumns, readEntries, readLabels, readProjects, summaryOf } from '../core/board.js';
 import { parseDoc } from '../core/frontmatter.js';
 import { installedProtocolVersion } from '../core/check.js';
@@ -37,6 +38,8 @@ export interface ApiContext {
   promptContext: PromptContext;
   /** Автозапуск при входе (карточка 181); без оболочки — undefined. */
   autostart?: Autostart;
+  /** Уведомления чатов в Telegram через visendx (карточка 186); без него маршруты недоступны. */
+  telegram?: TelegramControl;
 }
 
 type Body = Record<string, unknown>;
@@ -141,6 +144,18 @@ export async function handleJson(
     // карточка 181: настройка этого устройства; без оболочки читается как «недоступно»
     if (method === 'GET') return autostartState(ctx.autostart);
     if (method === 'POST') return setAutostart(ctx.autostart, body.on === true);
+  }
+  if (pathname.startsWith('/api/telegram')) {
+    // карточка 186 (UD-65): уведомления в Telegram через visendx — настройка устройства; токен уходит команде в stdin
+    const telegram = ctx.telegram;
+    if (telegram === undefined) throw new Fail('not available');
+    if (method === 'GET' && pathname === '/api/telegram') return telegram.state();
+    if (method === 'POST' && pathname === '/api/telegram') return telegram.set(body.on === true);
+    if (method === 'POST' && pathname === '/api/telegram/token') {
+      const token = str(body, 'token').trim();
+      if (token === '') throw new Fail('a token is required');
+      return telegram.setupToken(token, str(body, 'chatId').trim());
+    }
   }
   if (method === 'GET' && pathname === '/api/board') return { ...boardInfoAt(ctx.board), path: toPosix(ctx.board) };
   if (method === 'POST' && pathname === '/api/board/default') {
