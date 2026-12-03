@@ -46,6 +46,11 @@ const ru: Record<string, string> = {
   Remove: 'Убрать',
   'Back to list': 'К списку',
   Board: 'Доска',
+  // окно «Настройки» и автозапуск (карточка 181)
+  Settings: 'Настройки',
+  Autostart: 'Автозапуск',
+  'Open viboard when I sign in to the system': 'Открывать viboard при входе в систему',
+  'Available in the desktop app.': 'Доступно в приложении viboard.',
   'Board moved to {path}': 'Доска перенесена в {path}',
   'Briefing copied': 'Текст задания скопирован',
   'Briefing for a new session': 'Задание для новой сессии',

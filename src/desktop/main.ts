@@ -4,7 +4,7 @@
 import { BrowserWindow, Menu, app, dialog } from 'electron';
 
 import { ownPackage } from '../core/paths.js';
-import { openDesktop } from './app.js';
+import { autostartDefault, openDesktop } from './app.js';
 import { prepareDesktopBoard } from './board.js';
 
 function fatal(error: unknown): void {
@@ -27,6 +27,12 @@ if (!app.requestSingleInstanceLock()) {
     const appId = ownPackage()?.json.appId;
     app.setAppUserModelId(typeof appId === 'string' ? appId : process.execPath);
     Menu.setApplicationMenu(null); // без строки меню File / Edit / View / Window
+    // карточка 181: автозапуск при входе — по умолчанию включён; отказ системы не мешает открыть доску
+    try {
+      autostartDefault();
+    } catch (error) {
+      console.error(`[viboard] autostart: ${error instanceof Error ? error.message : String(error)}`);
+    }
     try {
       await openDesktop(await prepareDesktopBoard());
     } catch (error) {

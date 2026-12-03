@@ -4,6 +4,7 @@
 import { statSync } from 'node:fs';
 import { join } from 'node:path';
 import { archiveCard, archiveThread, listArchive, unarchiveCard, unarchiveThread } from '../core/archive.js';
+import { autostartState, setAutostart, type Autostart } from '../core/autostart.js';
 import { listCards, oneCard, readColumns, readEntries, readLabels, readProjects, summaryOf } from '../core/board.js';
 import { parseDoc } from '../core/frontmatter.js';
 import { installedProtocolVersion } from '../core/check.js';
@@ -34,6 +35,8 @@ export interface ApiContext {
   board: string;
   version: string;
   promptContext: PromptContext;
+  /** Автозапуск при входе (карточка 181); без оболочки — undefined. */
+  autostart?: Autostart;
 }
 
 type Body = Record<string, unknown>;
@@ -133,6 +136,11 @@ export async function handleJson(
     });
     if (typeof body.remote === 'string') return setRemote(board, body.remote.trim());
     return body.action === 'settings' ? syncInfo(board) : syncNow(board, { pull: settings.autoPull });
+  }
+  if (pathname === '/api/autostart') {
+    // карточка 181: настройка этого устройства; без оболочки читается как «недоступно»
+    if (method === 'GET') return autostartState(ctx.autostart);
+    if (method === 'POST') return setAutostart(ctx.autostart, body.on === true);
   }
   if (method === 'GET' && pathname === '/api/board') return { ...boardInfoAt(ctx.board), path: toPosix(ctx.board) };
   if (method === 'POST' && pathname === '/api/board/default') {

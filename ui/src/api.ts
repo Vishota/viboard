@@ -4,6 +4,7 @@ import type {
   BoardState,
   CardDetail,
   CardPatch,
+  AutostartState,
   CardSummary,
   MoveResult,
   Project,
@@ -104,6 +105,9 @@ export const api = {
   attachThread: (thread: string, file: Blob, name: string): Promise<{ file: string }> =>
     own(upload(`/api/chat-attach?${query({ q: thread, name })}`, file), { threadDir: thread }),
   login: (password: string): Promise<{ ok: true }> => post('/api/login', { password }),
+  /** Автозапуск при входе (карточка 181): состояние спрашивается у системы, переключается только с этого устройства. */
+  autostart: (): Promise<AutostartState> => get('/api/autostart'),
+  autostartSet: (on: boolean): Promise<AutostartState> => post('/api/autostart', { on }),
   boardDefault: (): Promise<unknown> => post('/api/board/default'),
   /** Удалённый доступ (UD-55): состояние — без записи, остальное — действия владельца на этом устройстве. */
   access: (): Promise<AccessState> => get('/api/access'),

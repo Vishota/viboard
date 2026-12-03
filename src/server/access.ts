@@ -212,7 +212,8 @@ export class AccessManager {
       const url = new URL(req.url ?? '/', 'http://127.0.0.1');
       const path = url.pathname;
       const method = req.method ?? 'GET';
-      if (path.startsWith('/api/access')) throw new HttpError(404, 'not found');
+      // автозапуск (карточка 181) — настройка устройства владельца: с телефона его не переключить
+      if (path.startsWith('/api/access') || path.startsWith('/api/autostart')) throw new HttpError(404, 'not found');
       if (path === '/api/pairing') return sendJson(res, 200, { open: this.pairing.get() !== null });
       if (path === '/api/pair') {
         await this.pair(req, res); // без await отказ улетел бы мимо catch и запрос завис бы

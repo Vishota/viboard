@@ -1,10 +1,11 @@
 import { VERSION } from '../../src/core/version.js';
 import http, { type IncomingMessage } from 'node:http';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { listCards, oneCard, summaryOf } from '../../src/core/board.js';
+import { readConfig } from '../../src/core/home.js';
 import { Fail } from '../../src/core/errors.js';
 import { PROTOCOL_DIR } from '../../src/core/paths.js';
 import { ask, claim, createCard } from '../../src/core/ops.js';
@@ -440,6 +441,61 @@ describe('режим доступа на одном порту', () => {
     await mode(app.port, token, { public: true, password: 'pw' });
     expect((await call(app.port, post(app.origin, '/api/mode', { public: false, password: 'pw' }))).status).toBe(403);
     expect((await call(app.port, { path: '/api/state' })).status).toBe(401);
+    await app.close();
+  });
+});
+
+describe('автозапуск при входе (карточка 181)', () => {
+  // config.json — во временной папке: настоящий трогать нельзя
+  const hadHome = process.env.VIBOARD_HOME;
+  const home = mkdtempSync(join(tmpdir(), 'viboard-autostart-api-'));
+  afterAll(() => {
+    if (hadHome === undefined) delete process.env.VIBOARD_HOME;
+    else process.env.VIBOARD_HOME = hadHome;
+    rmSync(home, { recursive: true, force: true });
+  });
+
+  it('без оболочки читается как «недоступно»; переключение отклонено и config.json не тронут', async () => {
+    const app = await boot();
+    expect(JSON.parse((await call(app.port, { path: '/api/autostart' })).body)).toEqual({
+      available: false,
+      on: null,
+    });
+    process.env.VIBOARD_HOME = home;
+    const untouched = join(home, 'config.json');
+    writeFileSync(untouched, JSON.stringify({ board: 'C:/boards/demo' }));
+    expect((await call(app.port, post(app.origin, '/api/autostart', { on: true }))).status).toBe(400);
+    expect(readFileSync(untouched, 'utf8')).toBe(JSON.stringify({ board: 'C:/boards/demo' }));
+    await app.close();
+  });
+
+  it('с оболочкой: состояние — из системы; переключение меняет систему и config.json; чужая страница — отказ', async () => {
+    process.env.VIBOARD_HOME = home;
+    const system = { on: false, sets: [] as boolean[] };
+    const app = await boot({
+      autostart: {
+        read: () => system.on,
+        set: (on: boolean) => {
+          system.sets.push(on);
+          system.on = on;
+        },
+      },
+    });
+    expect(JSON.parse((await call(app.port, { path: '/api/autostart' })).body)).toEqual({
+      available: true,
+      on: false,
+    });
+    const changed = await call(app.port, post(app.origin, '/api/autostart', { on: true }));
+    expect(changed.status).toBe(200);
+    expect(JSON.parse(changed.body)).toEqual({ available: true, on: true });
+    expect(system.sets).toEqual([true]);
+    expect(readConfig()).toEqual({ board: 'C:/boards/demo', autostart: true });
+    const foreign = await call(
+      app.port,
+      post(app.origin, '/api/autostart', { on: false }, { Origin: 'https://evil.example' }),
+    );
+    expect(foreign.status).toBe(403);
+    expect(system.sets).toEqual([true]);
     await app.close();
   });
 });

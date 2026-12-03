@@ -319,6 +319,9 @@ describe('удалённый слушатель', () => {
     expect((await remote('/api/ping')).status).toBe(200);
     expect((await remote('/api/access')).status).toBe(404);
     expect((await remote('/api/access/open', { method: 'POST', body: '{}' })).status).toBe(404);
+    // автозапуск (карточка 181) — настройка устройства, не доски: снаружи его нет
+    expect((await remote('/api/autostart')).status).toBe(404);
+    expect((await remote('/api/autostart', { method: 'POST', body: '{"on":true}' })).status).toBe(404);
     expect((await remote('/api/pairing')).body).toBe('{"open":true}');
   });
 
@@ -369,6 +372,8 @@ describe('удалённый слушатель', () => {
     // подключённое устройство не управляет доступом
     expect((await remote('/api/access', { headers: device })).status).toBe(404);
     expect((await remote('/api/access/revoke', { method: 'POST', body: '{}', headers: device })).status).toBe(404);
+    expect((await remote('/api/autostart', { headers: device })).status).toBe(404);
+    expect((await remote('/api/autostart', { method: 'POST', body: '{"on":true}', headers: device })).status).toBe(404);
     const mine = JSON.parse((await local('/api/access')).body) as { devices: { name: string }[] };
     expect(mine.devices).toHaveLength(1);
   });

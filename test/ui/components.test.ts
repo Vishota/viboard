@@ -432,12 +432,63 @@ describe('локализация интерфейса (карточка 048)', (
     const wrapper = mount(App, { attachTo: document.body });
     await flushPromises();
     await flushPromises();
-    const boardButton = wrapper.findAll('button').find((b) => b.text() === 'Board');
-    void boardButton?.trigger('click');
+    // карточка 181: окно «Доска» стало «Настройками» — здесь же автозапуск
+    const settingsButton = wrapper.findAll('button').find((b) => b.text() === 'Settings');
+    void settingsButton?.trigger('click');
+    await flushPromises();
     await flushPromises();
     const input = document.body.querySelector<HTMLInputElement>('.modal input[name="board-path"]');
     expect(input?.placeholder).toBe('C:\\boards\\my-board');
     expect(document.body.textContent).toContain('Use this board as the default');
+    expect(document.body.querySelector('.modal h3')?.textContent).toBe('Settings');
+    // заглушка на /api/autostart отвечает не состоянием — окно честно показывает «недоступно»
+    expect(document.body.textContent).toContain('Available in the desktop app.');
+    const autostartBox = [...document.body.querySelectorAll<HTMLInputElement>('.modal label')]
+      .find((l) => l.textContent?.includes('Open viboard'))
+      ?.querySelector('input');
+    expect(autostartBox?.disabled).toBe(true);
+    wrapper.unmount();
+    document.body.innerHTML = '';
+  });
+
+  it('«Настройки»: переключатель автозапуска показывает состояние системы и шлёт изменение (карточка 181)', async () => {
+    const calls: string[] = [];
+    const fetchMock = vi.fn((url: string, init?: RequestInit): Promise<object> => {
+      if (url === '/api/state') {
+        return Promise.resolve({ ok: true, status: 200, text: () => Promise.resolve(JSON.stringify(board())) });
+      }
+      const text = typeof init?.body === 'string' ? init.body : '';
+      calls.push(`${init?.method ?? 'GET'} ${url} ${text}`);
+      // система «выключена», пока окно не включит её само
+      const on = init?.method === 'POST' && (JSON.parse(text) as { on?: boolean }).on === true;
+      return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ available: true, on }) });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const wrapper = mount(App, { attachTo: document.body });
+    await flushPromises();
+    await flushPromises();
+    void wrapper
+      .findAll('button')
+      .find((b) => b.text() === 'Settings')
+      ?.trigger('click');
+    await flushPromises();
+    await flushPromises();
+    const box = (): HTMLInputElement | null =>
+      [...document.body.querySelectorAll<HTMLInputElement>('.modal label')]
+        .find((l) => l.textContent?.includes('Open viboard when I sign in'))
+        ?.querySelector('input[type="checkbox"]') ?? null;
+    expect(calls).toEqual(['GET /api/autostart ']);
+    expect(box()?.checked).toBe(false);
+    expect(box()?.disabled).toBe(false);
+    expect(document.body.textContent).not.toContain('Available in the desktop app');
+    const toggle = box();
+    if (!toggle) throw new Error('the autostart switch is not rendered');
+    toggle.checked = true;
+    toggle.dispatchEvent(new Event('change', { bubbles: true }));
+    await flushPromises();
+    expect(calls).toEqual(['GET /api/autostart ', 'POST /api/autostart {"on":true}']);
+    expect(box()?.checked).toBe(true);
+    expect(wrapper.find('.modal h3').text()).toBe('Settings');
     wrapper.unmount();
     document.body.innerHTML = '';
   });

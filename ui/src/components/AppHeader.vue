@@ -53,7 +53,7 @@ import { t } from '../i18n';
       >
         {{ syncAlert === 'conflict' ? t('Sync conflict') : t('Sync failed') }}
       </button>
-      <button type="button" class="btn-sec" @click="openModal(BoardModal)">{{ t('Board') }}</button>
+      <button type="button" class="btn-sec" @click="openModal(BoardModal)">{{ t('Settings') }}</button>
       <!-- Карточка 168: архив — вернуть то, что ещё нужно -->
       <button type="button" class="btn-sec" @click="openModal(ArchiveModal)">{{ t('Archive') }}</button>
       <!-- UD-55: удалённый доступ — дать или подключиться -->

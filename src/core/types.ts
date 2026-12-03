@@ -174,6 +174,14 @@ export interface BoardState {
 export interface Config {
   /** Папка доски по умолчанию; отсутствует — ~/.viboard/board. */
   board?: string;
+  /** Автозапуск при входе в систему (карточка 181); отсутствует — включён, пока владелец не выключил. */
+  autostart?: boolean;
+}
+
+/** Автозапуск глазами окна настроек (карточка 181): без оболочки (npm-версия, Linux) переключателя нет. */
+export interface AutostartState {
+  available: boolean;
+  on: boolean | null;
 }
 
 export type BoardSource = 'flag' | 'env' | 'config' | 'default';

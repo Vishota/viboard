@@ -1,6 +1,8 @@
 <script setup lang="ts">
 // Карточка 047: где доска, какая папка default, перенос в другую папку.
+// Карточка 181: окно зовётся «Настройки» — здесь же автозапуск при входе в систему.
 import { computed, inject, ref } from 'vue';
+import type { AutostartState } from '@core/types';
 import { api } from '../api';
 import { MODAL_ID, closeModal, confirmDialog, toast } from '../modal';
 import { state, sync } from '../store';
@@ -16,6 +18,24 @@ const error = ref('');
 const busy = ref(false);
 /** Сервер отказал из-за замков: предлагаем перенос силой — с честным предупреждением. */
 const lockRefused = ref(false);
+
+/** Карточка 181: автозапуск — состояние системы, спрашивается при открытии окна. */
+const autostart = ref<AutostartState | null>(null);
+void api.autostart().then(
+  (value) => {
+    autostart.value = value;
+  },
+  () => {
+    autostart.value = { available: false, on: null };
+  },
+);
+
+function toggleAutostart(event: Event): void {
+  const on = event.target instanceof HTMLInputElement ? event.target.checked : false;
+  void run(api.autostartSet(on), (result) => {
+    autostart.value = result;
+  });
+}
 
 async function run<T>(request: Promise<T>, done?: (result: T) => void): Promise<void> {
   busy.value = true;
@@ -70,7 +90,8 @@ async function move(force: boolean): Promise<void> {
 
 <template>
   <ModalShell @close="closeModal(modalId)">
-    <h3>{{ t('Board') }}</h3>
+    <h3>{{ t('Settings') }}</h3>
+    <h4 class="agent-heading">{{ t('Board') }}</h4>
     <div v-if="info" class="board-facts">
       <span>{{ t('Folder') }}</span>
       <code>{{ info.path }}</code>
@@ -83,6 +104,22 @@ async function move(force: boolean): Promise<void> {
     <button v-if="info && !info.isDefault" type="button" class="btn-sec" :disabled="busy" @click="makeDefault">
       {{ t('Use this board as the default') }}
     </button>
+
+    <h4 class="agent-heading">{{ t('Autostart') }}</h4>
+    <div class="row sync-toggles">
+      <label>
+        <input
+          type="checkbox"
+          :checked="autostart?.on === true"
+          :disabled="busy || autostart?.available !== true"
+          @change="toggleAutostart"
+        />
+        {{ t('Open viboard when I sign in to the system') }}
+      </label>
+    </div>
+    <p v-if="autostart && !autostart.available" class="board-hint">
+      {{ t('Available in the desktop app.') }}
+    </p>
 
     <h4 class="agent-heading">{{ t('Move to another folder') }}</h4>
     <div class="row">

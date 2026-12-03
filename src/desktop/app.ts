@@ -1,7 +1,8 @@
 // Карточка 046: окно exe в electron-оболочке. Оболочка тонкая — весь код доски тот же, что у CLI:
 // главный процесс запускает сервер на 127.0.0.1 и открывает его в окне. Отдельной логики доски здесь нет.
 
-import { BrowserWindow, shell } from 'electron';
+import { BrowserWindow, app, shell } from 'electron';
+import { syncAutostart, type Autostart } from '../core/autostart.js';
 import { APP } from '../core/names.js';
 import { join } from 'node:path';
 import { ROOT, UI_DIR } from '../core/paths.js';
@@ -11,11 +12,26 @@ import { startServer } from '../server/server.js';
 /** Значок окна: desktop/icon/icon.png, кладётся в корень пакета при сборке exe (карточка 150). */
 const icon = join(ROOT, 'icon.png');
 
+/** Карточка 181: автозапуск при входе в систему — умеют Windows и macOS (electron); Linux — нет. */
+const loginItem: Autostart | undefined =
+  process.platform === 'win32' || process.platform === 'darwin'
+    ? {
+        read: () => app.getLoginItemSettings().openAtLogin,
+        set: (on) => app.setLoginItemSettings({ openAtLogin: on }),
+      }
+    : undefined;
+
+/** При старте: автозапуск включён, пока владелец его не выключил, — и это запоминается в config.json. */
+export function autostartDefault(): void {
+  if (loginItem) syncAutostart(loginItem);
+}
+
 /** Открыть доску в окне; окно закрывается — приложение выходит. */
 export async function openDesktop(board: string): Promise<void> {
   // Ту же доску уже показывает запущенный `viboard ui` — открываем его, второго сервера не нужно.
   const running = readRun(board);
-  const server = running && (await probe(running)) ? null : await startServer({ board, uiDir: UI_DIR });
+  const server =
+    running && (await probe(running)) ? null : await startServer({ board, uiDir: UI_DIR, autostart: loginItem });
   if (server)
     writeRun(board, {
       app: APP,

@@ -5,6 +5,7 @@
 import { basename, extname, isAbsolute, join, relative } from 'node:path';
 import { randomBytes } from 'node:crypto';
 import http, { type IncomingMessage, type ServerResponse } from 'node:http';
+import { type Autostart } from '../core/autostart.js';
 import { Fail } from '../core/errors.js';
 import { isRealFile, readFileSyncSafe, readText } from '../core/fs.js';
 import { APP } from '../core/names.js';
@@ -50,6 +51,8 @@ export interface ServerOptions {
   /** Где искать клиент туннеля и где хранить устройства (UD-55); по умолчанию — папка пакета и папка настроек. */
   tunnel?: TunnelSetup;
   uiDir?: string;
+  /** Автозапуск при входе (карточка 181): оболочка exe умеет им управлять, npm-версия — нет. */
+  autostart?: Autostart;
   /** Команда CLI, которую протокол рекомендует агентам в промптах. */
   cli?: string;
 }
@@ -141,6 +144,7 @@ export function createBoardServer(options: ServerOptions): BoardServer {
     board: options.board,
     version: VERSION,
     promptContext: { board: options.board, cli: options.cli ?? `npx ${APP}` },
+    autostart: options.autostart,
   };
 
   const server = http.createServer((req, res) => {
