@@ -167,6 +167,12 @@ const ru: Record<string, string> = {
   Copied: 'Скопировано',
   Copy: 'Копировать',
   'Copy for agent': 'Скопировать для агента',
+  // несохранённая карточка (карточка 190)
+  'Close without saving?': 'Закрыть без сохранения?',
+  'The card is not created. What you have typed and pasted here will be lost.':
+    'Карточка не создана. Написанное и вставленное здесь пропадёт.',
+  'The changes are not saved. The card stays as it was.': 'Изменения не сохранены. Карточка останется прежней.',
+  Discard: 'Не сохранять',
   Create: 'Создать',
   Default: 'По умолчанию',
   'Delete card': 'Удалить карточку',

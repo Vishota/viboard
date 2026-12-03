@@ -11,6 +11,8 @@ export interface ModalItem {
   id: number;
   component: Component;
   props: Record<string, unknown>;
+  /** Окно охраняет себя (карточка 190: несохранённая форма): пока не скажет «да», стек его не закрывает. */
+  mayClose?: () => Promise<boolean>;
 }
 
 let nextId = 1;
@@ -22,10 +24,17 @@ export function openModal(component: Component, props: Record<string, unknown> =
   return id;
 }
 
-/** Без аргумента закрывает верхнее окно. */
+/** Без аргумента закрывает верхнее окно. Напрямую — для окон, которым нечего спрашивать (сохранено, пусто). */
 export function closeModal(id?: number): void {
   const index = id === undefined ? modals.length - 1 : modals.findIndex((m) => m.id === id);
   if (index >= 0) modals.splice(index, 1);
+}
+
+/** Поставить или снять охрану окна; без id (компонент вне стека) — ничего не делать. */
+export function guardModal(id: number | undefined, ask?: () => Promise<boolean>): void {
+  if (id === undefined) return;
+  const item = modals.find((m) => m.id === id);
+  if (item !== undefined) item.mayClose = ask;
 }
 
 export interface ConfirmOptions {
@@ -34,10 +43,10 @@ export interface ConfirmOptions {
   confirmLabel: string;
 }
 
-/** Вопрос владельцу; разрушающие действия — только после «да». */
+/** Вопрос владельцу; разрушающие действия — только после «да». Закрытый вопрос — тоже «нет». */
 export function confirmDialog(options: ConfirmOptions): Promise<boolean> {
   return new Promise((resolve) => {
-    openModal(ConfirmModal, { ...options, onDone: resolve });
+    openModal(ConfirmModal, { ...options, onDone: resolve, onClose: () => resolve(false) });
   });
 }
 

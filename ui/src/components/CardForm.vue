@@ -1,17 +1,17 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, shallowRef, ref } from 'vue';
+import { computed, inject, onBeforeUnmount, onMounted, shallowRef, ref } from 'vue';
 import { api } from '../api';
 import { state, sync } from '../store';
 import LabelChip from './LabelChip.vue';
 import { t } from '../i18n';
-import { toast } from '../modal';
+import { confirmDialog, guardModal, MODAL_ID, toast } from '../modal';
 
 /** Карточка в режиме правки; без неё — создание новой. */
 const props = defineProps<{
   card?: { name: string; title: string; body: string; project: string; priority: number; labels?: string[] };
 }>();
 const emit = defineEmits<{ close: []; saved: [] }>();
-const close = (): void => emit('close');
+const modalId = inject(MODAL_ID, undefined); // вне стека окон (тест) — охранять нечего
 
 const LAST_PROJECT = 'viboard.lastProject';
 const PRIORITIES = [1, 2, 3, 4, 5] as const;
@@ -105,6 +105,50 @@ function removeShot(shot: Shot): void {
   shots.value = shots.value.filter((s) => s !== shot);
 }
 onBeforeUnmount(() => shots.value.forEach((s) => URL.revokeObjectURL(s.url)));
+
+/**
+ * Карточка 190: закрыть окно — потерять написанное. Есть что терять: при создании — написанное и вставленное
+ * (выбор проекта и приоритета по умолчанию не в счёт), при правке — любое отличие от карточки.
+ */
+const same = (a: string[], b: string[]): boolean => a.length === b.length && a.every((x, i) => x === b[i]);
+const dirty = computed(() => {
+  const card = props.card;
+  const typed =
+    shots.value.length > 0 ||
+    newLabel.value.trim() !== '' ||
+    projectName.value.trim() !== '' ||
+    projectPath.value.trim() !== '';
+  if (card === undefined) return typed || title.value.trim() !== '' || body.value.trim() !== '';
+  return (
+    typed ||
+    title.value !== card.title ||
+    body.value !== card.body ||
+    project.value !== card.project ||
+    priority.value !== card.priority ||
+    !same(labels.value, [...(card.labels ?? [])])
+  );
+});
+
+let released = false; // владелец уже сказал «не сохранять» — повторно не спрашиваем
+/** «да» — окно можно закрывать. Спрашивает крестик, фон и Esc (через стек окон) и кнопка «Отмена». */
+async function mayDiscard(): Promise<boolean> {
+  if (busy.value) return false; // сохранение в полёте — окно не отпускать
+  if (released || !dirty.value) return true;
+  released = await confirmDialog({
+    title: t('Close without saving?'),
+    message: editing.value
+      ? t('The changes are not saved. The card stays as it was.')
+      : t('The card is not created. What you have typed and pasted here will be lost.'),
+    confirmLabel: t('Discard'),
+  });
+  return released;
+}
+onMounted(() => guardModal(modalId, mayDiscard));
+onBeforeUnmount(() => guardModal(modalId, undefined));
+
+async function cancel(): Promise<void> {
+  if (await mayDiscard()) emit('close');
+}
 
 /** По одному; ошибка одного снимка не мешает остальным — о числе неудачных сказано тостом. */
 async function attachShots(cardName: string): Promise<void> {
@@ -231,7 +275,7 @@ async function submit(): Promise<void> {
     <p v-if="error !== ''" class="form-error">{{ error }}</p>
     <div class="actions">
       <span class="grow" />
-      <button type="button" class="btn-sec" @click="close">{{ t('Cancel') }}</button>
+      <button type="button" class="btn-sec" @click="cancel">{{ t('Cancel') }}</button>
       <button type="submit" class="btn" :disabled="busy">{{ editing ? t('Save') : t('Create') }}</button>
     </div>
   </form>

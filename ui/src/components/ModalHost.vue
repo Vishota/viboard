@@ -3,16 +3,20 @@ import { onBeforeUnmount, onMounted } from 'vue';
 import { closeModal, modals, type ModalItem } from '../modal';
 import ModalFrame from './ModalFrame.vue';
 
-/** Esc закрывает только верхнее окно — обработчик один на весь стек. */
+/** Esc закрывает только верхнее окно — обработчик один на весь стек; идёт тем же путём, что и крестик. */
 function onKey(event: KeyboardEvent): void {
-  if (event.key === 'Escape' && modals.length > 0) {
-    event.preventDefault();
-    closeModal();
-  }
+  const top = modals.at(-1);
+  if (event.key !== 'Escape' || top === undefined) return;
+  event.preventDefault();
+  void onClose(top);
 }
 
-/** onClose — продолжение после закрытия (например, вернуться к просмотру карточки). */
-function onClose(item: ModalItem): void {
+/**
+ * close — окно просит закрыть себя (крестик, фон, Esc). Охраняемое окно сначала спрашивает владельца
+ * (карточка 190: несохранённая форма); «нет» — окно остаётся. onClose — продолжение после закрытия.
+ */
+async function onClose(item: ModalItem): Promise<void> {
+  if (item.mayClose !== undefined && !(await item.mayClose())) return;
   closeModal(item.id);
   const after = item.props.onClose;
   if (typeof after === 'function') (after as () => void)();
