@@ -6,6 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **Chat notifications in Telegram** (186). New agent messages — in card chats and in the general chat — arrive in Telegram while a viboard server is running. They go through the `visendx` command, so one bot and one chat serve everything. In **Settings**: pass the bot token once — it goes to visendx and viboard does not store it — and turn the switch on; a test line is sent at once. What was written before the switch was turned on is not sent, and your own answers are not sent either. A message that did not go out is retried, and the window says why. A paired phone cannot switch it or pass the token. Needs a visendx that knows `setup --stdin` and `text --json`.
 - **Autostart with the system** (181). The desktop app opens when you sign in — on by default, from the first start of the new version; the switch is in **Settings**. The choice is remembered in `config.json`; a paired phone cannot switch it.
 - **A screenshot from the clipboard** (187). In the card form — a new card or an edit — press Ctrl+V: the screenshot shows as a preview and is attached to the card on **Save**; the cross on the preview removes it. Text is pasted as usual. Two screenshots in one second get different names.
 - **The activity feed** (060). With the board open, the bottom-left corner says what is happening right now: an agent took a card, asked you, sent it to review, accepted or returned it; you answered in a chat from another device; a file was attached; a card was moved, edited or put away. A line lives nine seconds; hovering over the feed expands the stack and holds the time; a click opens the card or the chat. Your own clicks are not announced — the result is already on the screen. More than six changes between two polls (a tab woken up after a while) become one line: «N changes on the board». Nothing is stored: each poll compares the previous board with the new one.
@@ -15,6 +16,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- **The switches in Settings** (186). When the server refused to turn Telegram on, the switch stayed on, and the reason appeared at the bottom of the window, far from the switch. Now the switch returns to its real state and the reason stands right under it — under the token form for the token. The autostart switch had the same flaw. An error that is over on the server now leaves the open window by itself.
 - **The project chip in the chat list** (175, found by the owner live). With a long chat title the chip shrank together with the title — to «Vis…» — and the project could not be told. Now the title gives way and the project name reads in full.
 - **Markdown in chats** (171). What agents write is rendered properly: bold text with inline code or a link inside (17 of 74 real messages on a board showed raw asterisks), lines indented under a list item, nested lists, code indented by four spaces, table separators with alignment. A line that continues an option stays in the option button instead of disappearing. The protocol now says: write valid Markdown.
 
