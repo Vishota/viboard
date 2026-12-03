@@ -36,7 +36,6 @@ Read this after `AGENTS.md` when your assignment is the manager role. The manage
    - `blocked/` without a thread → the question has not reached the owner. Report it in the batch (§8); relay the question into a thread only with the owner's approval.
    - `review/` without a verdict → hand the owner a briefing for a reviewer (`viboard prompt <id> --role reviewer` as the base). The owner starts the reviewer session, on a model of the owner's choice.
    - `done/` without an entry in the board `log/` → `viboard mv <id> doing`. Never write entries on behalf of the executor.
-   - `done/` has piled up (the checklist says so from 20 cards) → propose as one batch which cards to archive (`viboard archive <id>`, `AGENTS.md` → Done); archive those the owner names.
    - `depends_on` points to a missing card or to one in `backlog/` → ask the owner: the frontmatter is written by the owner.
    - a card name does not match its frontmatter → `viboard fix`.
    - a thread has waited for the owner for over a day → remind the owner.

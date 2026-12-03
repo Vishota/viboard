@@ -65,7 +65,7 @@ Status: `backlog` — the task is not ready · `todo` — ready to take · `doin
 - `viboard review <id> "<what was done and how it was verified>"` → an entry, `review/`, lock removed. "Code written" is not "done": verify the work by running it.
 - Reviewer (assigned by the manager or the owner): read `reviewer.md`; `viboard pass <id> "<how it was confirmed>"` or `viboard fail <id> "<finding>"`.
 - Manager (assigned): read `manager.md`; `viboard check`.
-- The archive keeps the board readable: `viboard archive <id>` puts a free card away together with its threads, `viboard unarchive <id>` returns it to its column, `viboard ls archive` lists what is there; `viboard show` and `viboard find` read an archived card as well. A card in progress and a thread waiting for the owner are not archived. Put away only what is closed and what the owner or your assignment names.
+- The archive keeps the board readable: `viboard archive <id>` puts a free card away together with its threads, `viboard unarchive <id>` returns it to its column, `viboard ls archive` lists what is there; `viboard show` and `viboard find` read an archived card as well. A card in progress and a thread waiting for the owner are not archived. **The owner puts cards away:** `viboard archive` only for the cards the owner or your assignment names, and only when they say so — never on your own initiative. Reading the archive needs no word.
 
 ## Without the CLI
 
