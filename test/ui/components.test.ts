@@ -81,6 +81,7 @@ const card = (extra: Partial<CardSummary> = {}): CardSummary => ({
   log: 0,
   answered: false,
   labels: [] as string[],
+  lastEntry: null,
   ...extra,
 });
 

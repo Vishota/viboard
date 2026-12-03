@@ -229,6 +229,13 @@ const labelsOf = (doc: Doc): string[] => {
 /** Владелец ответил на вопрос агента: в логе карточки есть запись answer (карточка 057, UD-45). */
 export const isAnswered = (c: Card): boolean => c.log.some((file) => file.endsWith('-answer.md'));
 
+/** Последняя запись лога карточки — из имени файла; записей нет — null. */
+const lastEntryOf = (c: Card): CardSummary['lastEntry'] => {
+  const file = c.log.at(-1);
+  const name = file === undefined ? null : parseEntryName(file);
+  return name === null ? null : { time: name.time, tag: name.tag, type: name.kind };
+};
+
 export const summaryOf = (c: Card): CardSummary => ({
   name: c.name,
   id: c.id,
@@ -243,6 +250,7 @@ export const summaryOf = (c: Card): CardSummary => ({
   log: c.log.length,
   answered: isAnswered(c),
   labels: c.labels,
+  lastEntry: lastEntryOf(c),
 });
 
 export const readCardDoc = (card: Card): Doc => parseDoc(readText(join(card.dir, 'README.md')) ?? '');

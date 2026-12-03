@@ -10,6 +10,7 @@ import { openModal } from './modal';
 import { t } from './i18n';
 import ModalHost from './components/ModalHost.vue';
 import PairGate from './components/PairGate.vue';
+import ActivityHost from './components/ActivityHost.vue';
 import ToastHost from './components/ToastHost.vue';
 import { authKind, connection, locked, startPolling, state } from './store';
 import { restoreFromUrl, startUrlSync } from './url';
@@ -63,5 +64,6 @@ onMounted(() => {
     <!-- без доступа (пароль, устройство отозвали) окна доски не показываются -->
     <ModalHost v-if="!locked" />
     <ToastHost />
+    <ActivityHost />
   </div>
 </template>

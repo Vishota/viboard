@@ -10,6 +10,7 @@ import type {
   PromptName,
   SyncInfo,
 } from '@core/types';
+import { expectActivity } from './activity';
 
 /** Ошибка API с готовым текстом для владельца (сервер присылает { error }). */
 export class ApiError extends Error {
@@ -51,6 +52,12 @@ const upload = <T>(path: string, file: Blob): Promise<T> =>
 
 const query = (params: Record<string, string>): string => new URLSearchParams(params).toString();
 
+/** Лента событий (карточка 060): о своём действии она молчит — результат и так виден. */
+const own = <T>(request: Promise<T>, target: Parameters<typeof expectActivity>[0]): Promise<T> => {
+  expectActivity(target);
+  return request;
+};
+
 export const assetUrl = (params: Record<string, string>): string => `/api/asset?${query(params)}`;
 export const chatAssetUrl = (params: Record<string, string>): string => `/api/chat-asset?${query(params)}`;
 
@@ -64,23 +71,38 @@ export const api = {
     project: string;
     priority: number;
     labels?: string[];
-  }): Promise<{ card: CardSummary }> => post('/api/card', body),
-  editCard: (body: CardPatch & { name: string }): Promise<{ card: CardSummary }> => post('/api/card/edit', body),
-  moveCard: (name: string, to: string): Promise<{ card: CardSummary }> => post('/api/card/move', { name, to }),
-  deleteCard: (name: string): Promise<{ column: string }> => post('/api/card/delete', { name }),
+  }): Promise<{ card: CardSummary }> =>
+    post<{ card: CardSummary }>('/api/card', body).then((result) => {
+      expectActivity({ cardName: result.card.name, cardId: result.card.id });
+      return result;
+    }),
+  editCard: (body: CardPatch & { name: string }): Promise<{ card: CardSummary }> =>
+    post<{ card: CardSummary }>('/api/card/edit', body).then((result) => {
+      expectActivity({ cardName: body.name, cardId: result.card.id }); // папка могла переименоваться
+      return result;
+    }),
+  moveCard: (name: string, to: string): Promise<{ card: CardSummary }> =>
+    own(post('/api/card/move', { name, to }), { cardName: name }),
+  deleteCard: (name: string): Promise<{ column: string }> =>
+    own(post('/api/card/delete', { name }), { cardName: name }),
   addColumn: (name: string): Promise<{ added: string }> => post('/api/columns', { action: 'add', name }),
   deleteColumn: (name: string): Promise<{ deleted: string }> => post('/api/columns', { action: 'delete', name }),
   addProject: (body: { name: string; path: string }): Promise<{ project: Project }> => post('/api/project', body),
-  sendMessage: (thread: string, text: string): Promise<{ file: string }> => post('/api/chat', { q: thread, text }),
+  sendMessage: (thread: string, text: string): Promise<{ file: string }> =>
+    own(post('/api/chat', { q: thread, text }), { threadDir: thread }),
   /** Архив (карточка 168): карточка уходит и возвращается вместе со своими чатами, чат — сам. */
-  archiveCard: (name: string): Promise<{ card: ArchivedCard }> => post('/api/card/archive', { name }),
-  unarchiveCard: (name: string): Promise<{ card: CardSummary }> => post('/api/card/unarchive', { name }),
-  archiveThread: (thread: string): Promise<{ q: string }> => post('/api/thread/archive', { q: thread }),
-  unarchiveThread: (thread: string): Promise<{ q: string }> => post('/api/thread/unarchive', { q: thread }),
+  archiveCard: (name: string): Promise<{ card: ArchivedCard }> =>
+    own(post('/api/card/archive', { name }), { cardName: name }),
+  unarchiveCard: (name: string): Promise<{ card: CardSummary }> =>
+    own(post('/api/card/unarchive', { name }), { cardName: name }),
+  archiveThread: (thread: string): Promise<{ q: string }> =>
+    own(post('/api/thread/archive', { q: thread }), { threadDir: thread }),
+  unarchiveThread: (thread: string): Promise<{ q: string }> =>
+    own(post('/api/thread/unarchive', { q: thread }), { threadDir: thread }),
   attachCard: (name: string, file: Blob, filename: string): Promise<{ file: string }> =>
-    upload(`/api/attach?${query({ card: name, name: filename })}`, file),
+    own(upload(`/api/attach?${query({ card: name, name: filename })}`, file), { cardName: name }),
   attachThread: (thread: string, file: Blob, name: string): Promise<{ file: string }> =>
-    upload(`/api/chat-attach?${query({ q: thread, name })}`, file),
+    own(upload(`/api/chat-attach?${query({ q: thread, name })}`, file), { threadDir: thread }),
   login: (password: string): Promise<{ ok: true }> => post('/api/login', { password }),
   boardDefault: (): Promise<unknown> => post('/api/board/default'),
   /** Удалённый доступ (UD-55): состояние — без записи, остальное — действия владельца на этом устройстве. */

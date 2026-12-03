@@ -53,6 +53,8 @@ export interface CardSummary {
   /** Владелец ответил на вопрос агента: в логе есть запись answer (карточка 057). */
   answered: boolean;
   labels: string[];
+  /** Последняя запись лога — время, тег и тип из имени файла (карточка 060: лента событий). */
+  lastEntry: { time: string; tag: string; type: string } | null;
 }
 
 export interface CardInput {

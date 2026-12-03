@@ -1450,3 +1450,107 @@ a {
 .thread-row-archived .btn-mini {
   flex: 0 0 auto;
 }
+
+/* --- лента событий (карточка 060): внизу слева, новое сверху; при hover стопка раскрывается и время стоит --- */
+
+.activity {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  z-index: 35;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  max-width: min(420px, calc(100vw - 32px));
+}
+
+.activity-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--dim);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--fg);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+  appearance: none;
+}
+
+button.activity-item {
+  cursor: pointer;
+}
+
+/* текст режется многоточием, счётчик «ещё N» — в той же строке, всегда целиком */
+.activity-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.activity-more {
+  flex: 0 0 auto;
+  padding: 2px 8px;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--dim);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+/* последняя секунда жизни — десять шагов; при hover время стоит и картинка замирает */
+.activity-item.fade-9 {
+  opacity: 0.9;
+}
+
+.activity-item.fade-8 {
+  opacity: 0.8;
+}
+
+.activity-item.fade-7 {
+  opacity: 0.7;
+}
+
+.activity-item.fade-6 {
+  opacity: 0.6;
+}
+
+.activity-item.fade-5 {
+  opacity: 0.5;
+}
+
+.activity-item.fade-4 {
+  opacity: 0.4;
+}
+
+.activity-item.fade-3 {
+  opacity: 0.3;
+}
+
+.activity-item.fade-2 {
+  opacity: 0.2;
+}
+
+.activity-item.fade-1 {
+  opacity: 0.1;
+}
+
+.activity-item.fade-0 {
+  opacity: 0;
+}
+
+@media (max-width: 720px) {
+  .activity {
+    left: 8px;
+    bottom: 64px;
+    max-width: calc(100vw - 16px);
+  }
+}
