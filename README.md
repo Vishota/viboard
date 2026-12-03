@@ -8,6 +8,7 @@ A task board where everything is a folder of files. You work in an interface, as
 - **Chat search:** the field above the chat list finds a chat by its text, by the card id («a question about card 067») and by the project; a chat already put away is found too and comes back right from the search.
 - **What is happening right now:** with the board open, the bottom-left corner says who did what — an agent took a card, asked you, sent it to review, accepted or returned it; you answered in a chat on another device; a file was attached. A line lives nine seconds; hover to read the whole stack, click to open the card or the chat. Your own clicks are not repeated.
 - **A screenshot by Ctrl+V:** paste it in the card form — it is attached to the card when you save; the cross on the preview removes it.
+- **Starts with the system:** the desktop app for Windows opens when you sign in — on by default, off in **Settings**.
 - **The board stays readable:** closed cards and answered chats are put away with one click — **Archive** — and restored with one more: a card returns to its column, together with its chats.
 - **Links to what is open:** `?card=<name>`, `?thread=…&chat=1` — a link opens the same card or thread.
 - **Card names read at a glance:** `vishota.com-003-tipografika` — project, number, essence; the priority is in the card (`viboard ls` sorts by it).

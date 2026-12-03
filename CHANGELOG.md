@@ -6,6 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **Autostart with the system** (181). The desktop app opens when you sign in — on by default, from the first start of the new version; the switch is in **Settings**. The choice is remembered in `config.json`; a paired phone cannot switch it.
 - **A screenshot from the clipboard** (187). In the card form — a new card or an edit — press Ctrl+V: the screenshot shows as a preview and is attached to the card on **Save**; the cross on the preview removes it. Text is pasted as usual. Two screenshots in one second get different names.
 - **The activity feed** (060). With the board open, the bottom-left corner says what is happening right now: an agent took a card, asked you, sent it to review, accepted or returned it; you answered in a chat from another device; a file was attached; a card was moved, edited or put away. A line lives nine seconds; hovering over the feed expands the stack and holds the time; a click opens the card or the chat. Your own clicks are not announced — the result is already on the screen. More than six changes between two polls (a tab woken up after a while) become one line: «N changes on the board». Nothing is stored: each poll compares the previous board with the new one.
 - **Chat search** (174). The field above the chat list finds a chat by the text of the whole conversation, by the chat title, by the card id («a question about card 067») and by the project. A chat that has already been put away is found too — by its first line, the card id and the project — and comes back right from the search; nothing found is said in a word.
@@ -19,6 +20,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- **The «Board» window is now «Settings»** (181). The board folder, the default board, the move to another folder and the sync are there, together with the autostart switch. **Remote access** stays a separate window.
 - **One thread — one question** (169). An agent asks the owner one question per thread: the owner picks one option per thread, so several questions in one thread could not be answered one at a time. A second question is a second `ask`. The rule is in the protocol, in `viboard help` and in the briefing for a new session.
 
 ## [0.2.1] — 2026-11-30
