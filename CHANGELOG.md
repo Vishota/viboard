@@ -16,6 +16,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- **Closing the card window asks first** (190). Creating or editing a card with something typed: the cross, a click on the dimmed background, Esc and «Cancel» now ask «Close without saving?» instead of throwing the text away. An empty form and an untouched card close as before. «Cancel» in the question — or Esc, or its cross — keeps everything.
 - **The switches in Settings** (186). When the server refused to turn Telegram on, the switch stayed on, and the reason appeared at the bottom of the window, far from the switch. Now the switch returns to its real state and the reason stands right under it — under the token form for the token. The autostart switch had the same flaw. An error that is over on the server now leaves the open window by itself.
 - **The project chip in the chat list** (175, found by the owner live). With a long chat title the chip shrank together with the title — to «Vis…» — and the project could not be told. Now the title gives way and the project name reads in full.
 - **Markdown in chats** (171). What agents write is rendered properly: bold text with inline code or a link inside (17 of 74 real messages on a board showed raw asterisks), lines indented under a list item, nested lists, code indented by four spaces, table separators with alignment. A line that continues an option stays in the option button instead of disappearing. The protocol now says: write valid Markdown.
