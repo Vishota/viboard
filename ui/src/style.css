@@ -515,6 +515,51 @@ a {
   overflow-wrap: anywhere;
 }
 
+.hint {
+  color: var(--dim);
+}
+
+/* карточка 187: скриншот из буфера — превью до сохранения, крестик убирает снимок */
+.shots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.shot {
+  position: relative;
+  width: 104px;
+  height: 66px;
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+  overflow: hidden;
+}
+
+.shot img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.shot button {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--bg);
+  color: var(--fg);
+  font-size: 14px;
+  line-height: 20px;
+  cursor: pointer;
+}
+
 .confirm-text {
   margin: 8px 0 0;
   overflow-wrap: anywhere;

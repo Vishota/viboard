@@ -39,6 +39,11 @@ const ru: Record<string, string> = {
   Agent: 'Агент',
   'All projects': 'Все проекты',
   'Attach file': 'Прикрепить файл',
+  // вставка скриншота (карточка 187)
+  'Paste a screenshot with Ctrl+V': 'Ctrl+V — вставить скриншот',
+  'Screenshots are attached on save': 'Скриншоты вложатся при сохранении',
+  '{n} screenshot(s) not attached': 'Скриншотов не вложено: {n}',
+  Remove: 'Убрать',
   'Back to list': 'К списку',
   Board: 'Доска',
   'Board moved to {path}': 'Доска перенесена в {path}',

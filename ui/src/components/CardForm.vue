@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, onBeforeUnmount, shallowRef, ref } from 'vue';
 import { api } from '../api';
 import { state, sync } from '../store';
 import LabelChip from './LabelChip.vue';
 import { t } from '../i18n';
+import { toast } from '../modal';
 
 /** Карточка в режиме правки; без неё — создание новой. */
 const props = defineProps<{
@@ -58,6 +59,66 @@ const error = ref('');
 const busy = ref(false);
 const editing = computed(() => props.card !== undefined);
 
+/** Карточка 187: скриншот из буфера (Ctrl+V) — вкладывается при сохранении: новой карточки ещё нет, а правку можно отменить. */
+interface Shot {
+  file: File;
+  name: string;
+  url: string;
+}
+/** Список заменяется целиком (shallowRef): файл остаётся тем же объектом и уходит в запрос как есть. */
+const shots = shallowRef<Shot[]>([]);
+const EXT: Record<string, string> = {
+  'image/png': 'png',
+  'image/jpeg': 'jpg',
+  'image/gif': 'gif',
+  'image/webp': 'webp',
+  'image/bmp': 'bmp',
+  'image/avif': 'avif',
+};
+
+/** Имя по времени вставки; снятые за одну секунду различаются номером. */
+function shotName(type: string, list: Shot[]): string {
+  const now = new Date();
+  const p = (n: number): string => String(n).padStart(2, '0');
+  const stamp = `${now.getFullYear()}${p(now.getMonth() + 1)}${p(now.getDate())}-${p(now.getHours())}${p(now.getMinutes())}${p(now.getSeconds())}`;
+  const ext = EXT[type] ?? 'png';
+  let name = `screenshot-${stamp}.${ext}`;
+  for (let n = 2; list.some((s) => s.name === name); n++) name = `screenshot-${stamp}-${n}.${ext}`;
+  return name;
+}
+
+/** Текст вставляется как обычно; снимки из того же буфера — в превью. */
+function onPaste(event: ClipboardEvent): void {
+  const files = [...(event.clipboardData?.files ?? [])].filter((f) => f.type.startsWith('image/'));
+  if (files.length === 0) return;
+  if (files.some((f) => f.size > 20 * 1048576)) toast(t('File is larger than 20 MB'));
+  let list = shots.value;
+  for (const file of files) {
+    if (file.size > 20 * 1048576) continue;
+    list = [...list, { file, name: shotName(file.type, list), url: URL.createObjectURL(file) }];
+  }
+  shots.value = list;
+}
+
+function removeShot(shot: Shot): void {
+  URL.revokeObjectURL(shot.url);
+  shots.value = shots.value.filter((s) => s !== shot);
+}
+onBeforeUnmount(() => shots.value.forEach((s) => URL.revokeObjectURL(s.url)));
+
+/** По одному; ошибка одного снимка не мешает остальным — о числе неудачных сказано тостом. */
+async function attachShots(cardName: string): Promise<void> {
+  let failed = 0;
+  for (const shot of shots.value) {
+    try {
+      await api.attachCard(cardName, shot.file, shot.name);
+    } catch {
+      failed++;
+    }
+  }
+  if (failed > 0) toast(t('{n} screenshot(s) not attached', { n: failed }));
+}
+
 async function submit(): Promise<void> {
   if (busy.value) return;
   busy.value = true;
@@ -74,8 +135,11 @@ async function submit(): Promise<void> {
       priority: priority.value,
       labels: labels.value,
     };
-    if (props.card) await api.editCard({ name: props.card.name, ...fields });
-    else await api.createCard(fields);
+    // имя папки — из ответа: при смене проекта она переименовывается
+    const savedCard = props.card
+      ? (await api.editCard({ name: props.card.name, ...fields })).card
+      : (await api.createCard(fields)).card;
+    await attachShots(savedCard.name);
     try {
       localStorage.setItem(LAST_PROJECT, projectId);
     } catch {
@@ -92,7 +156,7 @@ async function submit(): Promise<void> {
 </script>
 
 <template>
-  <form class="card-form" @submit.prevent="submit">
+  <form class="card-form" @submit.prevent="submit" @paste="onPaste">
     <div class="field">
       <label for="task-title">{{ t('Title') }}</label>
       <input id="task-title" v-model="title" name="title" required maxlength="200" autofocus />
@@ -153,6 +217,16 @@ async function submit(): Promise<void> {
     <div class="field">
       <label for="task-body">{{ t('Description') }}</label>
       <textarea id="task-body" v-model="body" name="body" required rows="7"></textarea>
+      <span class="hint">{{ t('Paste a screenshot with Ctrl+V') }}</span>
+    </div>
+    <div v-if="shots.length > 0" class="field">
+      <span>{{ t('Screenshots are attached on save') }}</span>
+      <div class="shots">
+        <figure v-for="shot in shots" :key="shot.url" class="shot">
+          <img :src="shot.url" :alt="shot.name" />
+          <button type="button" :aria-label="t('Remove')" :title="t('Remove')" @click="removeShot(shot)">×</button>
+        </figure>
+      </div>
     </div>
     <p v-if="error !== ''" class="form-error">{{ error }}</p>
     <div class="actions">
