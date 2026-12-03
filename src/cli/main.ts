@@ -67,6 +67,7 @@ Agent   (board: --board <path> → $VIBOARD_BOARD → the default folder, see «
   viboard pass <id> [text]                 verdict: done/ + entry in the board log/
   viboard fail <id> <finding | --file F>   verdict: back to doing/
   viboard archive <id>                     the card and its threads → archive/ (a free card only)
+                                         an agent archives only when the owner says so — never on its own
   viboard unarchive <id>                   archive/ → back to the column it came from (no such column — todo/)
 
 Manager

@@ -210,18 +210,29 @@ describe('архив (карточка 168)', () => {
     await expect(handleJson(ctx, 'POST', '/api/thread/archive', none, { q: 'no-such-thread' })).rejects.toThrow(Fail);
   });
 
-  it('check: когда в done/ накопилось 20 карточек — подсказка предложить архив, до того — тишина', () => {
-    const texts = (): string[] => checkBoard(board, { protocolVersion: '0.1.0-test' }).map((x) => x.text);
-    expect(texts().filter((text) => text.includes('viboard archive'))).toEqual([]);
-    // в done/ уже лежит карточка из прошлых тестов — досчитываем ровно до порога
-    const before = listCards(board).filter((c) => c.column === 'done').length;
-    for (let i = before; i < 20; i++) {
+  // Слово владельца (UD-64): архивирует он сам, агент — только по его слову. Чек-лист не подсказывает архив.
+  it('check молчит про архив, сколько бы закрытых карточек ни накопилось', () => {
+    for (let i = 0; i < 25; i++) {
       moveCard(board, createCard(board, { project: 't', title: `Closed ${i}`, body: 'text' }).id, 'done', {
         session: 'aaaa1111',
         force: true,
       });
     }
-    expect(texts()).toContain('20 cards in done/ — propose the owner to archive the old ones: viboard archive <id>');
+    expect(
+      checkBoard(board, { protocolVersion: '0.1.0-test' })
+        .map((x) => x.text)
+        .join('\n'),
+    ).not.toMatch(/archive/u);
+  });
+
+  // Правило звучит там, откуда его читает агент: в протоколе доски и в справке — у самой команды.
+  it('протокол и справка говорят: архивирует владелец, агент — только по его слову', () => {
+    const protocol = readFileSync(join(PROTOCOL_DIR, 'AGENTS.md'), 'utf8');
+    expect(protocol).toContain('**The owner puts cards away:**');
+    expect(protocol).toContain('never on your own initiative');
+    expect(instant(parseArgs(['--help']))).toContain('only when the owner says so');
+    // менеджер в проходе архив не предлагает
+    expect(readFileSync(join(PROTOCOL_DIR, 'manager.md'), 'utf8')).not.toContain('viboard archive');
   });
 
   afterAll(() => {

@@ -28,9 +28,6 @@ export function installedProtocolVersion(board: string): string | null {
 
 const hours = (ms: number): string => `${Math.floor(ms / 3600e3)}h`;
 
-/** Карточка 168: столько закрытых карточек в done/ — подсказка предложить архив (уровень info). */
-const ARCHIVE_HINT_AT = 20;
-
 export function checkBoard(board: string, options: CheckOptions): Finding[] {
   const out: Finding[] = [];
   const add = (level: FindingLevel, text: string): void => {
@@ -146,12 +143,6 @@ export function checkBoard(board: string, options: CheckOptions): Finding[] {
       if (!real.has(d) && !isCardFolder(board, col, d))
         add('info', `${col}/${d}: not a card — remove it from the column`);
     }
-  }
-
-  // карточка 168: закрытое копится — менеджер предлагает архив (manager.md, §3)
-  const closed = cards.filter((c) => c.column === 'done').length;
-  if (closed >= ARCHIVE_HINT_AT) {
-    add('info', `${closed} cards in done/ — propose the owner to archive the old ones: viboard archive <id>`);
   }
 
   const order: Record<FindingLevel, number> = { error: 0, warn: 1, info: 2 };
