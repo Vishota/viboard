@@ -81,7 +81,7 @@ The easiest way is the **Remote access** window in the interface (the npm versio
 
 The tunnel is made by [virunx](https://www.npmjs.com/package/virunx); the version is pinned exactly, the pair is checked live. In the exe the tool is embedded — an empty system needs neither Node nor npm. viboard from npm has no runtime dependencies, so the first *Share access* offers to install the tool (*Install*): it is put into the viboard settings folder and started only while access is open. npm is taken next to the node that runs viboard, so a broken `PATH` is not an obstacle.
 
-Traffic: when the network allows, the device connects to this computer directly; otherwise everything goes through the virunx relay (`run.vishota.com`) unencrypted. Do not share a board with secrets.
+Traffic: when the network allows, the device connects to this computer directly; otherwise everything goes through the virunx relay (`run.vishota.com`) unencrypted. Do not share a board with secrets. Windows lets the direct way in only with an incoming UDP rule in its firewall: on the first installation the desktop installer asks once whether to add it — one question and one Windows confirmation; *No* is remembered, and the uninstaller removes the rule.
 
 How it stays safe without a password. The tunnel never sees the local port: it points at an internal listener that answers only to a paired device, and the management of access is unreachable through it. The local board without a password answers only to `http://127.0.0.1:<port>` — a tunnel that rewrites the host name cannot pass for a local browser. So open the board by this address; `localhost` is refused with a hint.
 
