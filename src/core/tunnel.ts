@@ -10,7 +10,8 @@ import { readText } from './fs.js';
 import { randomCode } from './access.js';
 import type { TunnelTool } from './types.js';
 
-export const TUNNEL_TOOL = { package: 'virunx', version: '0.5.0' } as const;
+/** 0.5.1 (карточка 202, передача из virunx): клиент разрешает локальные адреса — телефон из той же Wi-Fi сети идёт напрямую. */
+export const TUNNEL_TOOL = { package: 'virunx', version: '0.5.1' } as const;
 /** Туннель называем случайно: имя уходит в ссылку и в код для ручного ввода. */
 const TUNNEL_PREFIX = 'viboard';
 
@@ -30,7 +31,7 @@ export function findTunnelTool(roots: readonly string[]): FoundTool {
       const pkg = JSON.parse(json) as { version?: unknown; bin?: unknown };
       const bin =
         typeof pkg.bin === 'string' ? pkg.bin : (pkg.bin as Record<string, string> | undefined)?.[TUNNEL_TOOL.package];
-      // версия — точно заданная: пара «viboard + virunx» проверена вживую; другая считается отсутствующей
+      // версия — точно заданная: пара «viboard + virunx» проверяется вживую, а не наугад; другая считается отсутствующей
       if (pkg.version === TUNNEL_TOOL.version && typeof bin === 'string' && existsSync(join(dir, bin))) {
         return { state: 'ready', source: sources[i] ?? 'installed', cli: join(dir, bin) };
       }

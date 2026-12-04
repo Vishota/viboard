@@ -29,6 +29,8 @@ SetCompressor /SOLID lzma
 !define UNINST "Uninstall viboard.exe"
 !define REG_UNINSTALL_ROOT "Software\Microsoft\Windows\CurrentVersion\Uninstall"
 !define REG_UNINST "${REG_UNINSTALL_ROOT}\viboard"
+; правило входящего UDP для прямых соединений (p2p) — добавляется один раз на путь установки
+!define FW_RULE "viboard-desktop (virunx p2p)"
 
 Section
   ; проверка сборки (/DTEST_INSTDIR) ставит только в свою папку и не трогает систему: запись реестра
@@ -98,6 +100,23 @@ Section
     ; ярлык в меню «Пуск»: программу, лежащую постоянно, должно быть можно найти и удалить из системы
     CreateShortcut "$SMPROGRAMS\viboard.lnk" "$INSTDIR\${APP_EXE}" "" "$INSTDIR\${APP_EXE}" 0
     WinShell::SetLnkAUMI "$SMPROGRAMS\viboard.lnk" "${APP_ID}"
+    ; Без правила входящего UDP Windows роняет проверки посетителя из той же Wi-Fi сети, и
+    ; соединение идёт через релей. Правило машинное: нужен один ответ Windows (UAC).
+    ; Спрашивается один раз на путь установки; отказ запоминается, отмена UAC — нет.
+    ReadRegStr $R9 HKCU "Software\viboard" "FirewallRule"
+    ${If} $R9 != "declined"
+    ${AndIf} $R9 != "$INSTDIR\${APP_EXE}"
+      MessageBox MB_YESNO|MB_ICONQUESTION "Для прямой связи с телефоном в одной Wi-Fi сети viboard один раз добавляет себе правило в файрволе Windows (входящий UDP).$\r$\n$\r$\nРазрешить? Windows попросит подтвердить. Без правила соединение идёт через релей." IDYES fw_add IDNO fw_declined
+      fw_add:
+        ExecShellWait "runas" "netsh.exe" "advfirewall firewall add rule name=$\"${FW_RULE}$\" dir=in action=allow program=$\"$INSTDIR\${APP_EXE}$\" enable=yes protocol=udp profile=private,domain" SW_HIDE
+        ${If} $0 == "0"
+          WriteRegStr HKCU "Software\viboard" "FirewallRule" "$INSTDIR\${APP_EXE}"
+        ${EndIf}
+      Goto fw_done
+      fw_declined:
+        WriteRegStr HKCU "Software\viboard" "FirewallRule" "declined"
+      fw_done:
+    ${EndIf}
     !endif
   ${EndIf}
 
@@ -115,6 +134,13 @@ Section "Uninstall"
   Delete "$SMPROGRAMS\viboard.lnk"
   DeleteRegKey HKCU "${REG_UNINST}"
   DeleteRegValue HKCU "Software\viboard" "InstallDir"
+  ; правило файрвола машинное — снять его можно только с согласия Windows (UAC)
+  ReadRegStr $R9 HKCU "Software\viboard" "FirewallRule"
+  ${If} $R9 != ""
+  ${AndIf} $R9 != "declined"
+    ExecShellWait "runas" "netsh.exe" "advfirewall firewall delete rule name=$\"${FW_RULE}$\" program=$\"$INSTDIR\${APP_EXE}$\"" SW_HIDE
+  ${EndIf}
+  DeleteRegValue HKCU "Software\viboard" "FirewallRule"
   DeleteRegKey /ifempty HKCU "Software\viboard"
   !endif
   RMDir /r "$INSTDIR"

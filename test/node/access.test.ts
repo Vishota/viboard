@@ -232,6 +232,10 @@ describe('клиент туннеля', () => {
     const old = join(root, 'tool-old');
     fakeTool(old, 0, '0.4.0');
     expect(findTunnelTool([old])).toEqual({ state: 'missing', source: null, cli: null });
+    // прежняя закреплённая 0.5.0 (карточка 202) — тоже отсутствующая: окно предложит поставить 0.5.1
+    const previous = join(root, 'tool-previous');
+    fakeTool(previous, 0, '0.5.0');
+    expect(findTunnelTool([previous])).toEqual({ state: 'missing', source: null, cli: null });
     // npm ищется без PATH: рядом с node, во всех стандартных раскладках (найдено вживую: путь собирался
     // с двойным node_modules — без PATH установка по согласию падала)
     const saved = process.env.PATH;
