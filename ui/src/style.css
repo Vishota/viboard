@@ -1600,9 +1600,8 @@ button.activity-item {
   }
 }
 
-/* --- чек-лист связанных задач (внутри доски, а не поверх окна) --- */
+/* --- чек-лист связанных задач (привязан к окну: доска бывает выше экрана) --- */
 .board-wrap {
-  position: relative;
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -1610,7 +1609,7 @@ button.activity-item {
 }
 
 .checklist-toggle {
-  position: absolute;
+  position: fixed;
   right: 16px;
   bottom: 8px;
   z-index: 3;
@@ -1627,7 +1626,7 @@ button.activity-item {
   border-color: var(--acc);
 }
 .checklist-panel {
-  position: absolute;
+  position: fixed;
   top: 0;
   right: 0;
   bottom: 0;
