@@ -6,6 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **A related-tasks panel on the board.** The **Checklist** button opens a side panel that lists the cards carrying at least one label, each marked done, blocked or still open. The panel remembers whether it was open; Esc closes it.
 - **Chat notifications in Telegram** (186). New agent messages — in card chats and in the general chat — arrive in Telegram while a viboard server is running. They go through the `visendx` command, so one bot and one chat serve everything. In **Settings**: pass the bot token once — it goes to visendx and viboard does not store it — and turn the switch on; a test line is sent at once. What was written before the switch was turned on is not sent, and your own answers are not sent either. A message that did not go out is retried, and the window says why. A paired phone cannot switch it or pass the token. Needs a visendx that knows `setup --stdin` and `text --json`.
 - **Autostart with the system** (181). The desktop app opens when you sign in — on by default, from the first start of the new version; the switch is in **Settings**. The choice is remembered in `config.json`; a paired phone cannot switch it.
 - **A screenshot from the clipboard** (187). In the card form — a new card or an edit — press Ctrl+V: the screenshot shows as a preview and is attached to the card on **Save**; the cross on the preview removes it. Text is pasted as usual. Two screenshots in one second get different names.

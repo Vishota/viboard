@@ -219,6 +219,8 @@ const ru: Record<string, string> = {
   'Waiting for you': 'Ждёт ответа',
   agent: 'агент',
   empty: 'пусто',
+  Checklist: 'Чек-лист',
+  'Related tasks': 'Связанные задачи',
   'no matches': 'нет совпадений',
   'takes the top free card in todo/': 'возьмёт верхнюю свободную карточку из todo/',
   'verifies a card in review/ that has no verdict': 'проверит карточку в review/ без вердикта',
