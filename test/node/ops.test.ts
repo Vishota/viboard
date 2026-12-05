@@ -15,6 +15,7 @@ import {
   createCard,
   deleteCard,
   deleteColumn,
+  deleteProject,
   editCard,
   moveCard,
   note,
@@ -234,6 +235,18 @@ describe('колонки и проекты', () => {
     expect(readProjects(board).map((x) => x.id)).toEqual(['test', 'sayt']);
     expect(() => addProject(board, { name: 'Сайт' })).toThrow(/already exists/u);
     expect(card(board, 'Задача сайта', { project: 'sayt' }).name).toBe('sayt-001-zadacha-sayta');
+  });
+});
+
+describe('удаление проекта', () => {
+  it('запись уходит из projects.yml, карточки остаются; неизвестный id — отказ', async () => {
+    const board = await fresh();
+    addProject(board, { name: 'Сайт' });
+    const kept = card(board, 'Задача сайта', { project: 'sayt' });
+    expect(deleteProject(board, 'sayt')).toBe('sayt');
+    expect(readProjects(board).map((x) => x.id)).toEqual(['test']);
+    expect(oneCard(board, kept.name).name).toBe(kept.name);
+    expect(() => deleteProject(board, 'sayt')).toThrow(/not in projects\.yml/u);
   });
 });
 
