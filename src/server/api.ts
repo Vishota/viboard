@@ -19,6 +19,7 @@ import {
   createCard,
   deleteCard,
   deleteColumn,
+  deleteProject,
   editCard,
   moveCard,
   saveAsset,
@@ -237,6 +238,8 @@ export async function handleJson(
           path: str(body, 'path'),
         }),
       };
+    case '/api/project/delete':
+      return { deleted: deleteProject(board, str(body, 'id')) };
     case '/api/chat': {
       const dir = str(body, 'q');
       const file = postOwnerMessage(board, dir, str(body, 'text'));

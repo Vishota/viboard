@@ -125,5 +125,6 @@ export const api = {
   /** Карточка 049: подключить remote, переключить автосинхронизацию или синхронизировать сейчас. */
   sync: (body: { remote?: string; autoPull?: boolean; autoPush?: boolean; action?: 'now' } = {}): Promise<SyncInfo> =>
     post('/api/sync', body),
+  deleteProject: (id: string): Promise<{ deleted: string }> => post('/api/project/delete', { id }),
   boardMigrate: (path: string, force = false): Promise<MoveResult> => post('/api/board/migrate', { path, force }),
 };

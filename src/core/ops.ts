@@ -249,6 +249,16 @@ export function addProject(board: string, input: { id?: string; name: string; pa
   return project;
 }
 
+/** Убирает проект из projects.yml. Карточки и рабочий каталог проекта не трогаются. id берётся как записан:
+ *  в файле, правленном руками, он может не проходить правила новых id. */
+export function deleteProject(board: string, id: string): string {
+  const projects = readProjects(board);
+  const rest = projects.filter((p) => p.id !== id);
+  if (rest.length === projects.length) throw new Fail(`project «${id}» is not in projects.yml`);
+  writeProjects(board, rest);
+  return id;
+}
+
 // --- лок и записи ---
 
 export function lockCard(card: Card, session: string): Card {

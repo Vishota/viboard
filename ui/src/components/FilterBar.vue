@@ -1,7 +1,9 @@
 <script setup lang="ts">
 // Карточка 044: поиск и фильтры карточек — по тексту, проекту, приоритету, состоянию.
 import { computed } from 'vue';
-import { filterActive, filters, resetFilters, state, visibleCount } from '../store';
+import { api } from '../api';
+import { confirmDialog, toast } from '../modal';
+import { filterActive, filters, resetFilters, state, sync, visibleCount } from '../store';
 import { t } from '../i18n';
 
 const PRIORITIES = [1, 2, 3, 4, 5] as const;
@@ -12,6 +14,26 @@ const total = computed(() => state.value?.cards.length ?? 0);
 const labelNames = computed(() =>
   [...new Set([...(state.value?.labels ?? []), ...(state.value?.cards.flatMap((c) => c.labels) ?? [])])].sort(),
 );
+
+/** Убрать выбранный проект из projects.yml — только после «да»; карточки остаются на доске. */
+async function deleteProject(): Promise<void> {
+  const project = projects.value.find((p) => p.id === filters.project);
+  if (!project) return;
+  const count = state.value?.cards.filter((c) => c.project === project.id).length ?? 0;
+  const yes = await confirmDialog({
+    title: t('Delete project «{name}»?', { name: project.name }),
+    message: t('Its cards stay on the board ({count}). The project folder is not touched.', { count }),
+    confirmLabel: t('Delete project'),
+  });
+  if (!yes) return;
+  try {
+    await api.deleteProject(project.id);
+    filters.project = '';
+    await sync();
+  } catch (error) {
+    toast(error instanceof Error ? error.message : String(error));
+  }
+}
 
 function togglePriority(n: number): void {
   filters.priorities = filters.priorities.includes(n)
@@ -34,6 +56,9 @@ function togglePriority(n: number): void {
       <option value="">{{ t('All projects') }}</option>
       <option v-for="p in projects" :key="p.id" :value="p.id">{{ p.name }}</option>
     </select>
+    <button v-if="filters.project" type="button" class="btn-danger filter-delete-project" @click="deleteProject">
+      {{ t('Delete project') }}
+    </button>
     <div class="filter-group" role="group" :aria-label="t('Priority')">
       <button
         v-for="n in PRIORITIES"

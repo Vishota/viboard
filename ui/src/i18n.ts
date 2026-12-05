@@ -219,6 +219,10 @@ const ru: Record<string, string> = {
   'Waiting for you': 'Ждёт ответа',
   agent: 'агент',
   empty: 'пусто',
+  'Delete project': 'Удалить проект',
+  'Delete project «{name}»?': 'Удалить проект «{name}»?',
+  'Its cards stay on the board ({count}). The project folder is not touched.':
+    'Карточки остаются на доске ({count}). Папка проекта не меняется.',
   'no matches': 'нет совпадений',
   'takes the top free card in todo/': 'возьмёт верхнюю свободную карточку из todo/',
   'verifies a card in review/ that has no verdict': 'проверит карточку в review/ без вердикта',
