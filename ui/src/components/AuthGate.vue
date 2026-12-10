@@ -26,7 +26,8 @@ async function submit(): Promise<void> {
 <template>
   <div class="gate">
     <form class="gate-card" @submit.prevent="submit">
-      <span class="brand">viboard</span>
+      <!-- UD-69: имя — страница проекта, всегда, и на экране входа тоже -->
+      <a class="brand" href="https://vishota.com/projects/viboard" target="_blank" rel="noopener">viboard</a>
       <div class="field">
         <label for="password">{{ t('Password') }}</label>
         <input id="password" v-model="password" type="password" name="password" required autofocus />

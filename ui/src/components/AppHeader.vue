@@ -21,8 +21,8 @@ import { t } from '../i18n';
 
 <template>
   <header class="header">
-    <!-- Имя — публичный репозиторий: README, гайд, issues (UD-41). Это же — указание оригинала по лицензии (UD-33). -->
-    <a class="brand" href="https://github.com/Vishota/viboard" target="_blank" rel="noopener">viboard</a>
+    <!-- Имя — страница проекта (UD-69): всегда, в том числе в окне exe. Репозиторий и лицензия — из справки (UD-33). -->
+    <a class="brand" href="https://vishota.com/projects/viboard" target="_blank" rel="noopener">viboard</a>
     <span v-if="state" class="header-path" :title="state.root">{{ state.root }}</span>
     <span class="grow" />
     <div class="locale" role="group" :aria-label="t('Language')">
