@@ -72,4 +72,12 @@ describe('лаунчер (карточка 202)', () => {
     expect(outsideTestGuards(script).join('\n')).not.toMatch(/^\s*Exec /gmu);
     expect(script.match(/^\s*Exec /gmu)).toHaveLength(2);
   });
+
+  it('версия лежит в exe как major.minor.patch.0: третья цифра — сборка, не исправление (UD-68)', () => {
+    // найдено у владельца: с третьей цифрой в VER_PATCH установленная 0.2.1 казалась новее файла 0.2.2,
+    // и лаунчер просто открывал старую программу — без установки и без предложения
+    const build = readFileSync(new URL('../../desktop/build.mjs', import.meta.url), 'utf8');
+    expect(build).toContain('`/DVER_BUILD=${patch}`');
+    expect(build).toContain('`/DVER_PATCH=0`');
+  });
 });

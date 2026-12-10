@@ -100,8 +100,11 @@ run(makensis, [
   `/DVERSION=${pkg.version}`,
   `/DVER_MAJOR=${major}`,
   `/DVER_MINOR=${minor}`,
-  `/DVER_BUILD=0`,
-  `/DVER_PATCH=${patch}`,
+  // electron-builder кладёт версию пакета в exe как major.minor.patch.0: третья цифра — в разряде сборки.
+  // Лаунчер сравнивает поразрядно, поэтому сюда она идёт как VER_BUILD. С ней в VER_PATCH установленная 0.2.1
+  // выглядела новее 0.2.2: лаунчер открывал старую программу — и молча, без предложения (UD-68).
+  `/DVER_BUILD=${patch}`,
+  `/DVER_PATCH=0`,
   `/DOUT=${exe}`,
   `/DPAYLOAD=${join(unpacked, 'win-unpacked')}`,
   `/DICON=${join(root, 'desktop', 'icon', 'icon.ico')}`,
