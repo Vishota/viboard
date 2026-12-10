@@ -7,6 +7,7 @@ import { randomBytes } from 'node:crypto';
 import http, { type IncomingMessage, type ServerResponse } from 'node:http';
 import { type Autostart } from '../core/autostart.js';
 import { createTelegramControl, type TelegramControl } from '../core/telegram.js';
+import type { ReplaceControl } from '../core/types.js';
 import { Fail } from '../core/errors.js';
 import { isRealFile, readFileSyncSafe, readText } from '../core/fs.js';
 import { APP } from '../core/names.js';
@@ -56,6 +57,8 @@ export interface ServerOptions {
   autostart?: Autostart;
   /** Уведомления чатов в Telegram (карточка 186): заглушка для тестов; без неё — настоящий visendx. */
   telegram?: TelegramControl;
+  /** Замена работающей версии (UD-68): временная копия в оболочке exe, пока программа запущена. */
+  replace?: ReplaceControl;
   /** Команда CLI, которую протокол рекомендует агентам в промптах. */
   cli?: string;
 }
@@ -148,6 +151,7 @@ export function createBoardServer(options: ServerOptions): BoardServer {
     version: VERSION,
     promptContext: { board: options.board, cli: options.cli ?? `npx ${APP}` },
     autostart: options.autostart,
+    replace: options.replace,
   };
   // карточка 186 (UD-65): наблюдатель чатов смотрит ту доску, что открыта сейчас — и умолкает с закрытием сервера
   ctx.telegram = options.telegram ?? createTelegramControl(() => ctx.board);

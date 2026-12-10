@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { ROOT, UI_DIR } from '../core/paths.js';
 import { clearRun, probe, readRun, writeRun } from '../core/run.js';
 import { startServer } from '../server/server.js';
+import type { ReplaceControl } from '../core/types.js';
 
 /** Значок окна: desktop/icon/icon.png, кладётся в корень пакета при сборке exe (карточка 150). */
 const icon = join(ROOT, 'icon.png');
@@ -27,12 +28,21 @@ export function autostartDefault(): void {
 }
 
 /** Открыть доску в окне; окно закрывается — приложение выходит. */
-export async function openDesktop(board: string): Promise<void> {
+export async function openDesktop(board: string, replace?: ReplaceControl): Promise<void> {
   // Ту же доску уже показывает запущенный `viboard ui` — открываем его, второго сервера не нужно.
-  const running = readRun(board);
+  // Временной копии (UD-68) это не подходит: запущенный — та версия, которую она заменяет. Запись «уже запущено»
+  // она не пишет и не стирает — та его. Автозапуск тоже не её дело: запись указала бы на файл копии.
+  const running = replace === undefined ? readRun(board) : null;
   const server =
-    running && (await probe(running)) ? null : await startServer({ board, uiDir: UI_DIR, autostart: loginItem });
-  if (server)
+    running && (await probe(running))
+      ? null
+      : await startServer({
+          board,
+          uiDir: UI_DIR,
+          autostart: replace === undefined ? loginItem : undefined,
+          replace,
+        });
+  if (server && replace === undefined)
     writeRun(board, {
       app: APP,
       port: server.port,
@@ -63,7 +73,7 @@ export async function openDesktop(board: string): Promise<void> {
   });
   window.on('closed', () => {
     if (server) {
-      clearRun(board);
+      if (replace === undefined) clearRun(board);
       void server.close();
     }
   });

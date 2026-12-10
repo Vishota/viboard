@@ -51,4 +51,25 @@ describe('лаунчер (карточка 202)', () => {
       /\$\{If\} \$0 == "0"\n\s+WriteRegStr HKCU "Software\\viboard" "FirewallRule" "\$INSTDIR\\\$\{APP_EXE\}"/u,
     );
   });
+
+  it('UD-68: пока программа работает, обновление не пропускается молча — новая версия открывается из временной папки', () => {
+    // запущенная программа держит exe: раньше лаунчер молча оставлял старую версию (StrCpy $R6 0), теперь — $R8
+    // флаг «работает» выставляется только по замку и сброшен до него
+    expect(script).toMatch(/StrCpy \$R8 0[\s\S]*\$\{If\} \$R7 == -1\n\s+StrCpy \$R8 1/u);
+    expect(script).toContain('StrCpy $R9 "$TEMP\\viboard-desktop-update"');
+    // временная копия открывается с папкой установки и файлом-лаунчером: она предлагает замену и запускает его же
+    expect(script).toContain(
+      'Exec \'$\\"$R9\\${APP_EXE}$\\" $R8 --replace $\\"$INSTDIR$\\" --launcher $\\"$EXEPATH$\\"\'',
+    );
+    // и больше лаунчер ничего не делает: реестр и ярлык — только у настоящей установки
+    expect(script).toMatch(/--launcher[^\n]+\n\s+!endif\n\s+Goto done/u);
+    expect(script).toMatch(/\n\s+done:\n/u);
+    // новая версия упакована один раз: у постоянной установки и временной копии — те же данные
+    expect(script.match(/File \/r /gu)).toHaveLength(1);
+  });
+
+  it('тестовая сборка ничего не запускает: оба Exec — внутри охраняемых блоков', () => {
+    expect(outsideTestGuards(script).join('\n')).not.toMatch(/^\s*Exec /gmu);
+    expect(script.match(/^\s*Exec /gmu)).toHaveLength(2);
+  });
 });

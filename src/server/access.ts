@@ -212,8 +212,14 @@ export class AccessManager {
       const url = new URL(req.url ?? '/', 'http://127.0.0.1');
       const path = url.pathname;
       const method = req.method ?? 'GET';
-      // автозапуск (карточка 181) — настройка устройства владельца: с телефона его не переключить
-      if (path.startsWith('/api/access') || path.startsWith('/api/autostart') || path.startsWith('/api/telegram')) {
+      // автозапуск (карточка 181), Telegram (186) и замена версии (UD-68) — настройки устройства владельца:
+      // с телефона их не переключить и программу не заменить
+      if (
+        path.startsWith('/api/access') ||
+        path.startsWith('/api/autostart') ||
+        path.startsWith('/api/telegram') ||
+        path.startsWith('/api/replace')
+      ) {
         throw new HttpError(404, 'not found');
       }
       if (path === '/api/pairing') return sendJson(res, 200, { open: this.pairing.get() !== null });

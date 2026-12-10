@@ -1,6 +1,9 @@
 ; Карточка 046, слово владельца (UD-54): один exe — и portable, и «типа-установка».
 ; Первый запуск кладёт программу в постоянное место (не во временную папку) и стартует её оттуда; следующие
 ; запуски мгновенны. Запущенный файл новее установленного — обновляет; старее — просто запускает установленное.
+; Пока программа работает, обновление не пропускается молча: новая версия кладётся во временную папку и
+; открывается оттуда — она предлагает закрыть работающую и заменить её, после чего открывается из постоянного
+; места (UD-68).
 ; Окно принадлежит постоянному exe, поэтому закрепление в панели задач переживает выход.
 ; Сборка: desktop/build.mjs (передаёт /D…: VERSION, VER_MAJOR…VER_PATCH, OUT, PAYLOAD, ICON, APP_ID, PUBLISHER).
 
@@ -41,6 +44,8 @@ Section
   ; нужно ли ставить или обновлять: установленная версия ниже версии этого файла
   ; (по частям, слева направо: IntOp в NSIS 32-битный, а 64-битной арифметики версия не требует)
   StrCpy $R6 1
+  ; $R8 — программа из папки установки работает и держит файлы (UD-68); до проверки версии и замка — 0
+  StrCpy $R8 0
   ${If} ${FileExists} "$INSTDIR\${APP_EXE}"
     ; GetDllVersion: старшее слово — major и minor, младшее — build и patch
     ClearErrors
@@ -71,21 +76,43 @@ Section
   ${EndIf}
 
   ${If} $R6 == 1
-    ; программа запущена из папки установки — её файлы заняты; обновим в следующий раз, когда она закрыта.
     ; Запущенная программа держит свой exe: открыть его на запись нельзя (INVALID_HANDLE_VALUE = -1).
     ${If} ${FileExists} "$INSTDIR\${APP_EXE}"
       System::Call 'kernel32::CreateFileW(w "$INSTDIR\${APP_EXE}", i 0x40000000, i 0, i 0, i 3, i 0, i 0) i.R7'
       ${If} $R7 == -1
-        StrCpy $R6 0
+        StrCpy $R8 1
       ${EndIf}
       System::Call 'kernel32::CloseHandle(i R7)'
     ${EndIf}
   ${EndIf}
 
   ${If} $R6 == 1
-    RMDir /r "$INSTDIR"
-    SetOutPath "$INSTDIR"
-    File /r "${PAYLOAD}\*.*"
+    ; Куда класть новую версию: в постоянное место, а пока программа работает — во временную папку (UD-68).
+    ; Лаунчер открывает её оттуда, и она предлагает закрыть работающую и заменить её; пропустить обновление
+    ; молча нельзя — владелец увидел бы старую версию и не узнал бы почему.
+    StrCpy $R9 "$INSTDIR"
+    StrCpy $R7 1
+    ${If} $R8 == 1
+      StrCpy $R9 "$TEMP\viboard-desktop-update"
+      RMDir /r "$R9"
+      ; не убралась — в ней ещё работает временная копия (обновление отложили): открываем её, не трогая файлы
+      ${If} ${FileExists} "$R9\${APP_EXE}"
+        StrCpy $R7 0
+      ${EndIf}
+    ${EndIf}
+    ${If} $R7 == 1
+      RMDir /r "$R9"
+      SetOutPath "$R9"
+      File /r "${PAYLOAD}\*.*"
+    ${EndIf}
+    ${If} $R8 == 1
+      ; аргументы файла — как есть; файл-лаунчер — с собой: после замены он же ставит новую версию на место
+      ${GetParameters} $R8
+      !ifndef TEST_INSTDIR
+      Exec '$\"$R9\${APP_EXE}$\" $R8 --replace $\"$INSTDIR$\" --launcher $\"$EXEPATH$\"'
+      !endif
+      Goto done
+    ${EndIf}
     WriteUninstaller "$INSTDIR\${UNINST}"
     !ifndef TEST_INSTDIR
     WriteRegStr HKCU "Software\viboard" "InstallDir" "$INSTDIR"
@@ -125,6 +152,7 @@ Section
     ${GetParameters} $R9
     Exec '$\"$INSTDIR\${APP_EXE}$\" $R9'
   !endif
+  done:
 SectionEnd
 
 Section "Uninstall"

@@ -501,6 +501,34 @@ describe('автозапуск при входе (карточка 181)', () => 
   });
 });
 
+describe('замена работающей версии (UD-68)', () => {
+  it('без временной копии — «недоступно»; с ней — файл-лаунчер и результат замены как есть', async () => {
+    const app = await boot();
+    expect(JSON.parse((await call(app.port, { path: '/api/replace' })).body)).toEqual({ available: false });
+    expect((await call(app.port, post(app.origin, '/api/replace', {}))).status).toBe(400);
+    await app.close();
+
+    const attempts: number[] = [];
+    const temp = await boot({
+      replace: {
+        info: () => ({ launcher: 'C:/Downloads/viboard-desktop 9.9.9.exe' }),
+        replace: (): Promise<{ ok: boolean; reason: 'processes'; pids: number[] }> => {
+          attempts.push(1);
+          return Promise.resolve({ ok: false, reason: 'processes', pids: [4242] });
+        },
+      },
+    });
+    expect(JSON.parse((await call(temp.port, { path: '/api/replace' })).body)).toEqual({
+      available: true,
+      launcher: 'C:/Downloads/viboard-desktop 9.9.9.exe',
+    });
+    const answer = await call(temp.port, post(temp.origin, '/api/replace', {}));
+    expect(JSON.parse(answer.body)).toEqual({ ok: false, reason: 'processes', pids: [4242] });
+    expect(attempts).toHaveLength(1);
+    await temp.close();
+  });
+});
+
 describe('уведомления в Telegram (карточка 186)', () => {
   it('без переключателя — выключен; с переключателем: состояние, включение, токен телом запроса; чужая страница — отказ', async () => {
     // обычный сервер: config.json пуст — наблюдатель не запускается, состояние честное

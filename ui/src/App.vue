@@ -12,7 +12,9 @@ import ModalHost from './components/ModalHost.vue';
 import PairGate from './components/PairGate.vue';
 import ActivityHost from './components/ActivityHost.vue';
 import ToastHost from './components/ToastHost.vue';
+import ReplaceModal from './components/ReplaceModal.vue';
 import { authKind, connection, locked, startPolling, state } from './store';
+import { api } from './api';
 import { restoreFromUrl, startUrlSync } from './url';
 
 // первый вход: один раз показать, что это и с чего начать (карточка 048) — когда доска впервые видна.
@@ -34,18 +36,25 @@ function openHelpOnce(): void {
     /* без запоминания */
   }
 }
-onMounted(() => {
+onMounted(async () => {
+  // UD-68: окно временной копии прежде всего предлагает заменить работающую версию. Спрашивает только оболочка
+  // exe: в браузере запроса нет. Открывается после восстановления адреса (старт стирает стек) и без справки
+  // первого входа поверх — у того, кто обновляет программу, доска уже была.
+  let replace: { available: boolean; launcher?: string } | null = null;
+  if (navigator.userAgent.includes('Electron')) replace = await api.replace().catch(() => null);
+  const updating = replace?.available === true;
   startPolling();
   // карточка 072: сначала открываем то, что в адресе, затем адрес следует за окнами
   restoreFromUrl();
   startUrlSync();
+  if (replace?.available) openModal(ReplaceModal, { launcher: replace.launcher });
   // доска уже видна — справка сейчас; иначе — когда впервые появится
   const stopHelp = watch(state, (board) => {
     if (board === null) return;
     stopHelp();
-    openHelpOnce();
+    if (!updating) openHelpOnce();
   });
-  openHelpOnce();
+  if (!updating) openHelpOnce();
 });
 </script>
 

@@ -25,7 +25,7 @@ import {
 } from '../core/ops.js';
 import { promptSet, prompts, type PromptContext } from '../core/prompts.js';
 import { listThreads, postOwnerMessage, threadPath } from '../core/threads.js';
-import type { BoardState, Card, CardDetail, Project } from '../core/types.js';
+import type { BoardState, Card, CardDetail, Project, ReplaceControl } from '../core/types.js';
 import { boardInfoAt, moveBoard, setDefaultBoard } from '../core/home.js';
 import { toPosix } from '../core/paths.js';
 import { clearRun, readRun, writeRun } from '../core/run.js';
@@ -40,6 +40,8 @@ export interface ApiContext {
   autostart?: Autostart;
   /** Уведомления чатов в Telegram через visendx (карточка 186); без него маршруты недоступны. */
   telegram?: TelegramControl;
+  /** Замена работающей версии (UD-68); есть только у временной копии в оболочке exe. */
+  replace?: ReplaceControl;
 }
 
 type Body = Record<string, unknown>;
@@ -155,6 +157,14 @@ export async function handleJson(
       const token = str(body, 'token').trim();
       if (token === '') throw new Fail('a token is required');
       return telegram.setupToken(token, str(body, 'chatId').trim());
+    }
+  }
+  // UD-68: заменить работающую версию умеет только временная копия (оболочка exe); без неё — «недоступно»
+  if (pathname === '/api/replace') {
+    if (method === 'GET') return { available: ctx.replace !== undefined, launcher: ctx.replace?.info().launcher };
+    if (method === 'POST') {
+      if (ctx.replace === undefined) throw new Fail('available in the desktop app only');
+      return ctx.replace.replace();
     }
   }
   if (method === 'GET' && pathname === '/api/board') return { ...boardInfoAt(ctx.board), path: toPosix(ctx.board) };

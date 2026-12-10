@@ -11,7 +11,7 @@ import type {
   PromptName,
   SyncInfo,
 } from '@core/types';
-import type { TelegramState } from '@core/types';
+import type { ReplaceResult, TelegramState } from '@core/types';
 import { expectActivity } from './activity';
 
 /** Ошибка API с готовым текстом для владельца (сервер присылает { error }). */
@@ -114,6 +114,9 @@ export const api = {
   telegramSet: (on: boolean): Promise<TelegramState> => post('/api/telegram', { on }),
   telegramToken: (token: string, chatId: string): Promise<TelegramState> =>
     post('/api/telegram/token', { token, chatId }),
+  /** Замена работающей версии (UD-68): есть только у временной копии в оболочке exe. */
+  replace: (): Promise<{ available: boolean; launcher?: string }> => get('/api/replace'),
+  replaceRun: (): Promise<ReplaceResult> => post('/api/replace'),
   boardDefault: (): Promise<unknown> => post('/api/board/default'),
   /** Удалённый доступ (UD-55): состояние — без записи, остальное — действия владельца на этом устройстве. */
   access: (): Promise<AccessState> => get('/api/access'),

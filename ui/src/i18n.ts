@@ -282,6 +282,27 @@ const ru: Record<string, string> = {
   'Chat «{title}» restored': 'Чат «{title}» восстановлен',
   '{n} changes on the board': 'Изменений на доске: {n}',
   '+{n} more': 'Ещё {n}',
+  // UD-68: замена работающей версии из временной копии
+  'Update viboard': 'Обновить viboard',
+  'Version {version} is ready. The running viboard will be closed — text not saved in its window is lost.':
+    'Готова версия {version}. Работающий viboard будет закрыт — не сохранённый в его окне текст пропадёт.',
+  'Close and update': 'Закрыть и обновить',
+  Skip: 'Пропустить',
+  Retry: 'Повторить',
+  'Closing the running viboard and installing the update… Windows may ask a question.':
+    'Закрываем работающий viboard и ставим обновление… Windows может задать вопрос.',
+  'Done — viboard opens from the install folder.': 'Готово — viboard открывается из папки установки.',
+  'Not updated': 'Не получилось обновить',
+  'The running viboard did not close — processes {pids} are still working. Close it yourself: Task Manager (Ctrl+Shift+Esc) → Details → end every viboard-desktop.exe, then press «Retry». If that closes this window too, run the file again.':
+    'Работающий viboard не закрылся — процессы {pids} всё ещё работают. Закройте его сами: Диспетчер задач (Ctrl+Shift+Esc) → Подробности → завершите все viboard-desktop.exe — и нажмите «Повторить». Если при этом закрылось и это окно, запустите файл ещё раз.',
+  'The program file in the install folder is busy, and no viboard process is there. Restart the computer and run the file again.':
+    'Файл программы в папке установки занят, а процессов viboard в ней нет. Перезагрузите компьютер и запустите файл ещё раз.',
+  'Could not find out whether viboard is running: {detail}. Close it yourself — Task Manager (Ctrl+Shift+Esc) → Details → end every viboard-desktop.exe — and run the file again.':
+    'Не удалось узнать, работает ли viboard: {detail}. Закройте его сами — Диспетчер задач (Ctrl+Shift+Esc) → Подробности → завершите все viboard-desktop.exe — и запустите файл ещё раз.',
+  'The installer file did not do its job: {detail}. Run it yourself.':
+    'Файл установки не сделал своё дело: {detail}. Запустите его сами.',
+  'The installer finished, but the program is still the old one. Run the file again.':
+    'Файл установки отработал, а программа осталась прежней. Запустите его ещё раз.',
 };
 
 export const locales: ReadonlyArray<{ id: Locale; label: string }> = [
