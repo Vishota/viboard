@@ -44,8 +44,6 @@ Section
   ; нужно ли ставить или обновлять: установленная версия ниже версии этого файла
   ; (по частям, слева направо: IntOp в NSIS 32-битный, а 64-битной арифметики версия не требует)
   StrCpy $R6 1
-  ; $R8 — программа из папки установки работает и держит файлы (UD-68); до проверки версии и замка — 0
-  StrCpy $R8 0
   ${If} ${FileExists} "$INSTDIR\${APP_EXE}"
     ; GetDllVersion: старшее слово — major и minor, младшее — build и patch
     ClearErrors
@@ -76,6 +74,9 @@ Section
   ${EndIf}
 
   ${If} $R6 == 1
+    ; $R8 — программа из папки установки работает и держит файлы (UD-68). Выше в ней лежала старшая часть
+    ; версии, поэтому сначала 0: иначе установленная 1.x выглядела бы запущенной.
+    StrCpy $R8 0
     ; Запущенная программа держит свой exe: открыть его на запись нельзя (INVALID_HANDLE_VALUE = -1).
     ${If} ${FileExists} "$INSTDIR\${APP_EXE}"
       System::Call 'kernel32::CreateFileW(w "$INSTDIR\${APP_EXE}", i 0x40000000, i 0, i 0, i 3, i 0, i 0) i.R7'
@@ -162,6 +163,8 @@ Section "Uninstall"
   Delete "$SMPROGRAMS\viboard.lnk"
   DeleteRegKey HKCU "${REG_UNINST}"
   DeleteRegValue HKCU "Software\viboard" "InstallDir"
+  ; временная копия, оставшаяся от обновления поверх работающей программы (UD-68)
+  RMDir /r "$TEMP\viboard-desktop-update"
   ; правило файрвола машинное — снять его можно только с согласия Windows (UAC)
   ReadRegStr $R9 HKCU "Software\viboard" "FirewallRule"
   ${If} $R9 != ""
