@@ -188,7 +188,8 @@ function runLauncher(launcher: string, args: string[]): Promise<void> {
     const timer = setTimeout(() => fail(new Error('the installer did not finish in time')), RUN_MS);
     child.once('error', (error) => {
       clearTimeout(timer);
-      fail(error);
+      // причину читает хозяин в окне: «файла нет» вместо «spawn C:\… ENOENT»
+      fail((error as NodeJS.ErrnoException).code === 'ENOENT' ? new Error('file not found') : error);
     });
     child.once('exit', (code) => {
       clearTimeout(timer);
