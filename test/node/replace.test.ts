@@ -1,5 +1,5 @@
 import { spawn, type ChildProcess } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import process from 'node:process';
@@ -11,6 +11,7 @@ import {
   createReplace,
   fileFree,
   removalScript,
+  removePayload,
   replaceArgs,
   systemDeps,
   windowsProcesses,
@@ -239,9 +240,25 @@ describe('настоящая система', () => {
     expect(sameFile(a, join(home, 'missing.exe'))).toBe(false);
   });
 
-  it('скрипт уборки ждёт выхода и удаляет только свою папку — кавычка в пути не ломает', () => {
+  it('скрипт уборки ждёт выхода, пробует до полминуты и удаляет только свою папку — кавычка в пути не ломает', () => {
     const script = removalScript(join(home, "a'b"));
-    expect(script).toContain("Start-Sleep -Seconds 2; Remove-Item -LiteralPath '");
+    expect(script).toContain("Test-Path -LiteralPath '");
+    expect(script).toContain('$i -lt 60');
+    expect(script).toContain("Start-Sleep -Milliseconds 500; Remove-Item -LiteralPath '");
     expect(script).toContain("a''b' -Recurse -Force");
   });
+
+  // найдено вживую: отделяющийся PowerShell без консоли молча выходил, и папка оставалась
+  it.runIf(process.platform === 'win32')(
+    'уборка после выхода по-настоящему: отделяющийся процесс удаляет папку',
+    async () => {
+      const dir = join(home, 'gone');
+      mkdirSync(dir);
+      writeFileSync(join(dir, 'program.exe'), 'x');
+      removePayload(dir);
+      for (let i = 0; i < 80 && existsSync(dir); i++) await sleep(250);
+      expect(existsSync(dir)).toBe(false);
+    },
+    30_000,
+  );
 });

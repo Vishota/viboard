@@ -5,6 +5,7 @@
 
 import { execFile, spawn } from 'node:child_process';
 import { closeSync, existsSync, openSync, realpathSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import process from 'node:process';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -265,21 +266,26 @@ export function createReplace(args: ReplaceArgs, deps: ReplaceDeps): ReplaceCont
   };
 }
 
-/** Убрать за собой папку временной копии: пока программа работает, её файлы не удалить — поэтому с паузой. */
-export const removalScript = (dir: string): string =>
-  `Start-Sleep -Seconds 2; Remove-Item -LiteralPath '${quote(real(dir))}' -Recurse -Force`;
+/**
+ * Убрать за собой папку временной копии. Пока программа работает, её файлы не удалить, а её дочерние процессы
+ * уходят не сразу — поэтому с паузой и повторами: до полминуты, пока папка не исчезнет.
+ */
+export const removalScript = (dir: string): string => {
+  const target = quote(real(dir));
+  return `for ($i = 0; $i -lt 60 -and (Test-Path -LiteralPath '${target}'); $i++) { Start-Sleep -Milliseconds 500; Remove-Item -LiteralPath '${target}' -Recurse -Force -ErrorAction SilentlyContinue }`;
+};
 
-/** Вызывается при выходе: PowerShell дождётся, пока окно закроется, и удалит папку. */
+/**
+ * Вызывается при выходе: скрипт дождётся, пока окно закроется, и удалит папку.
+ * Отделяющимся запускается cmd, а не сам PowerShell: без консоли PowerShell молча выходит, ничего не сделав
+ * (найдено вживую). cwd — вне папки: процесс, стоящий в ней, не дал бы её удалить, а лаунчер открывает копию,
+ * стоя в этой папке.
+ */
 export function removePayload(dir: string): void {
   if (process.platform !== 'win32') return;
   spawn(
-    'powershell.exe',
-    [
-      '-NoProfile',
-      '-NonInteractive',
-      '-EncodedCommand',
-      encoded(`$ErrorActionPreference = 'SilentlyContinue'; ${removalScript(dir)}`),
-    ],
-    { detached: true, stdio: 'ignore', windowsHide: true },
+    'cmd.exe',
+    ['/d', '/c', 'powershell.exe', '-NoProfile', '-NonInteractive', '-EncodedCommand', encoded(removalScript(dir))],
+    { detached: true, stdio: 'ignore', windowsHide: true, cwd: tmpdir() },
   ).unref();
 }
