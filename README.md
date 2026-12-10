@@ -118,7 +118,7 @@ One file works both ways:
 - **Portable.** Double-click the downloaded file — the board opens. Keep it anywhere, carry it on a stick.
 - **It also puts a copy of itself in a permanent place** (`%LOCALAPPDATA%\Programs\viboard-desktop`, for the current user, without administrator rights) and starts the program from there. The taskbar pin points to that permanent copy, so it keeps working after exit. The next starts do not unpack anything.
 
-If you run a newer file, it updates the installed copy (when the board window is closed; otherwise on the next start). An older file just starts what is installed. The copy is listed as «viboard» among the installed programs, with an uninstaller.
+If you run a newer file, it updates the installed copy. While viboard is running, the new version opens from a temp folder and offers **Close and update**: the running copy is closed — text typed and not saved in it is lost — and the app then opens from the install folder. If closing does not work, the window says so and tells how to close it by hand; **Retry** and **Skip** are there. An older file just starts what is installed. The copy is listed as «viboard» among the installed programs, with an uninstaller.
 
 ```sh
 npm run desktop:build        # → desktop/out/viboard-desktop <version>.exe and its .sha256

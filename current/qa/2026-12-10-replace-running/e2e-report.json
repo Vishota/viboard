@@ -1,0 +1,89 @@
+{
+  "failed": null,
+  "report": [
+    {
+      "step": "guard",
+      "text": "профиль и установка — в C:\\Users\\Vishota\\AppData\\Local\\Temp\\viboard-e2e-1796917506686; реальная программа не участвует"
+    },
+    {
+      "step": "1",
+      "text": "тестовый лаунчер собран"
+    },
+    {
+      "step": "2",
+      "text": "копия установлена в C:\\Users\\Vishota\\AppData\\Local\\Temp\\viboard-e2e-1796917506686\\install (250417664 байт)"
+    },
+    {
+      "step": "3",
+      "text": "работающая версия: процессы 33444, 34204, 34620, 34124, файл занят"
+    },
+    {
+      "step": "4",
+      "text": "launcher: код 0, занял 8190 мс; во временной папке 19 записей: chrome_100_percent.pak, chrome_200_percent.pak, d3dcompiler_47.dll, dxcompiler.dll, electron_wer.dll, ffmpeg.dll, icudtl.dat, LICENSE.electron.txt"
+    },
+    {
+      "step": "4",
+      "text": "время файла: в payload 1796917352787.5232, во временной копии 1796917352000"
+    },
+    {
+      "step": "4",
+      "text": "лаунчер положил новую версию в C:\\Users\\Vishota\\AppData\\Local\\Temp\\viboard-desktop-update; запуск — руками (Exec тестовой сборки выключен)"
+    },
+    {
+      "step": "shot",
+      "text": "01-offer.png"
+    },
+    {
+      "step": "5",
+      "text": "окно предложения открылось: «Закрыть и обновить»; текст: ✕Обновить viboardГотова версия 0.2.2. Работающий viboard будет закрыт — не сохранённый в его окне текст пропадёт.ПропуститьЗакрыть и обновить"
+    },
+    {
+      "step": "shot",
+      "text": "02-working.png"
+    },
+    {
+      "step": "shot",
+      "text": "03-done.png"
+    },
+    {
+      "step": "6",
+      "text": "исход: done"
+    },
+    {
+      "step": "7",
+      "text": "время файла в папке установки 1796917352000"
+    },
+    {
+      "step": "7",
+      "text": "старая закрыта, файл в папке установки — новый, временная папка убрана"
+    },
+    {
+      "step": "shot",
+      "text": "04-failure.png"
+    },
+    {
+      "step": "8",
+      "text": "окно неудачи: ✕Не получилось обновитьФайл установки не сделал своё дело: file not found. Запустите его сами.C:\\Users\\Vishota\\AppData\\Local\\Temp\\viboard-e2e-1796917506686\\no such file.exeПропуститьПовторить"
+    },
+    {
+      "step": "shot",
+      "text": "05-after-retry.png"
+    },
+    {
+      "step": "shot",
+      "text": "06-after-skip.png"
+    },
+    {
+      "step": "8",
+      "text": "после «Пропустить» окно закрыто; имя ведёт на https://vishota.com/projects/viboard"
+    },
+    {
+      "step": "done",
+      "text": "e2e прошёл"
+    },
+    {
+      "step": "cleanup",
+      "text": "убрана C:\\Users\\Vishota\\AppData\\Local\\Temp\\viboard-e2e-1796917506686"
+    }
+  ]
+}

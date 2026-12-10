@@ -2,7 +2,7 @@
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Card numbers refer to the project board.
 
-## [0.2.2] — 2026-12-06
+## [0.2.2] — 2026-12-10
 
 ### Added
 
@@ -16,6 +16,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- **An update over a running app** (UD-68). When viboard was running, the installer exe quietly skipped the update and opened the old version — the owner saw no chat search and the old header and could not know why. Now the new version opens from a temp folder and offers **Close and update**: the running copy is closed and checked to be gone, the same file installs, and the app opens from the install folder. When closing fails, the window says so, tells how to close it by hand and offers **Retry** and **Skip**. Closing is forced — text typed and not saved in the old window is lost; the offer says so.
 - **A phone in the same Wi-Fi network connects directly** (202). Without an incoming UDP rule Windows dropped the direct connection, and the phone went through the relay. The desktop installer now asks once whether to add the rule — one question and one Windows confirmation; *No* is remembered, the uninstaller removes the rule. The tunnel tool is pinned to virunx 0.5.1, which resolves local addresses: the new exe carries it, and viboard from npm offers to install it at the next *Share access*.
 - **Closing the card window asks first** (190). Creating or editing a card with something typed: the cross, a click on the dimmed background, Esc and «Cancel» now ask «Close without saving?» instead of throwing the text away. An empty form and an untouched card close as before. «Cancel» in the question — or Esc, or its cross — keeps everything.
 - **The switches in Settings** (186). When the server refused to turn Telegram on, the switch stayed on, and the reason appeared at the bottom of the window, far from the switch. Now the switch returns to its real state and the reason stands right under it — under the token form for the token. The autostart switch had the same flaw. An error that is over on the server now leaves the open window by itself.
@@ -24,6 +25,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- **The viboard name opens the project page** (UD-69). The name in the header — and on the sign-in screen, where it was plain text — leads to `https://vishota.com/projects/viboard` instead of the repository; the repository link stays in the help window.
 - **The «Board» window is now «Settings»** (181). The board folder, the default board, the move to another folder and the sync are there, together with the autostart switch. **Remote access** stays a separate window.
 - **One thread — one question** (169). An agent asks the owner one question per thread: the owner picks one option per thread, so several questions in one thread could not be answered one at a time. A second question is a second `ask`. The rule is in the protocol, in `viboard help` and in the briefing for a new session.
 
