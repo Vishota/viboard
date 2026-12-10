@@ -1,0 +1,66 @@
+{
+  "app": "viboard",
+  "title": "viboard",
+  "tags": {
+    "latest": "0.2.2"
+  },
+  "releases": [
+    {
+      "version": "0.2.2",
+      "publishedAt": "2026-12-10T17:59:38.955Z",
+      "unlisted": false,
+      "labels": [
+        "stable"
+      ],
+      "notesMd": "New\n- Chat notifications in Telegram. New agent messages arrive in Telegram while viboard is running: pass the bot token once in Settings and turn the switch on. The token goes to the visendx command; viboard does not store it. Needs a visendx that knows setup --stdin and text --json.\n- Autostart with the system. The desktop app opens when you sign in — on by default; the switch is in Settings.\n- A screenshot from the clipboard. Press Ctrl+V in the card form: the screenshot shows as a preview and is attached to the card on Save.\n- The activity feed. With the board open, the bottom-left corner says what is happening right now: an agent took a card, asked you, sent it to review; a card was moved or edited.\n- Chat search. The field above the chat list finds a chat by the text of the whole conversation, by the chat title, by the card id and by the project.\n- The archive. Closed cards and answered chats stop piling up: «Archive» in a card and in a chat thread, the «Archive» window in the header with a search and «Restore». For agents: viboard archive, viboard unarchive, viboard ls archive.\n- The «Ignore» button in a chat thread: the question is no longer relevant — the card returns to the column todo, and the chat goes to the archive.\n\nFixed\n- The installer exe kept opening the old version instead of updating: it compared versions with the third digit in the wrong place, and while viboard was running it skipped the update in silence. Now, over a running app, the new version offers «Close and update». If closing fails, the window says how to close it by hand and offers Retry and Skip.\n- A phone in the same Wi-Fi network connects directly: the desktop installer asks once whether to add the Windows firewall rule.\n- Closing the card window with something typed asks first: «Close without saving?».\n- The switches in Settings return to their real state when the server refuses, and the reason stands right under the switch.\n- With a long chat title the project chip shrank to «Vis…»; now the title gives way and the project name reads in full.\n- Markdown in chats is rendered properly: bold text with inline code or a link inside, nested lists, tables.\n\nChanged\n- The viboard name in the header opens the project page: https://vishota.com/projects/viboard\n- The «Board» window is now «Settings»; «Remote access» stays a separate window.\n- One thread — one question: an agent asks the owner one question per chat thread.\n\nFull list of changes: https://github.com/Vishota/viboard/blob/main/CHANGELOG.md\n",
+      "assets": [
+        {
+          "platform": "windows",
+          "kind": "archive",
+          "href": "/artifacts/viboard/0.2.2/windows/viboard-desktop-0.2.2.exe",
+          "filename": "viboard-desktop-0.2.2.exe",
+          "size": 118703525,
+          "sha256": "e2c8315e7b1ff7cddc6318c7b6ca8de31690ad4a415f678290470408bb88b204"
+        }
+      ]
+    },
+    {
+      "version": "0.2.1",
+      "publishedAt": "2026-11-30T10:49:16.026Z",
+      "unlisted": false,
+      "labels": [
+        "stable"
+      ],
+      "notesMd": "# viboard desktop 0.2.1\n\n- **Remote access without a password**: the «Remote access» window. *Share access* gives a link, a QR code and a one-time key for a phone or another computer; *Connect to another device* opens another board by the code `name/key`. The tunnel tool is embedded in the exe — nothing else to install.\n- Without a password the board opens at `http://127.0.0.1:<port>` only; another name is refused with a hint.\n- Fixed: the first-visit help covering the key field on a new device; a revoked device keeping the board on screen; the tunnel tool missing from the exe.\n\nFull list of changes: https://github.com/Vishota/viboard/blob/main/CHANGELOG.md\n",
+      "assets": [
+        {
+          "platform": "windows",
+          "kind": "archive",
+          "href": "/artifacts/viboard/0.2.1/windows/viboard-desktop-0.2.1.exe",
+          "filename": "viboard-desktop-0.2.1.exe",
+          "size": 118617749,
+          "sha256": "01c0a8f27d2c817cfa5f0aa1c9d6da11d525000457b95490a1d5ea15bdd9500b"
+        }
+      ]
+    },
+    {
+      "version": "0.2.0",
+      "publishedAt": "2026-11-26T15:22:14.164Z",
+      "unlisted": false,
+      "labels": [
+        "stable"
+      ],
+      "notesMd": "# viboard desktop 0.2.0\n",
+      "assets": [
+        {
+          "platform": "windows",
+          "kind": "archive",
+          "href": "/artifacts/viboard/0.2.0/windows/viboard-desktop-0.2.0.exe",
+          "filename": "viboard-desktop-0.2.0.exe",
+          "size": 116126797,
+          "sha256": "089496cc62f46fdbcee27ae748b52b29cb78198a7fd7d36875d8075de8ef8fca"
+        }
+      ]
+    }
+  ]
+}

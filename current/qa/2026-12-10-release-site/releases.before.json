@@ -1,0 +1,47 @@
+{
+  "app": "viboard",
+  "title": "viboard",
+  "tags": {
+    "latest": "0.2.1"
+  },
+  "releases": [
+    {
+      "version": "0.2.1",
+      "publishedAt": "2026-11-30T10:49:16.026Z",
+      "unlisted": false,
+      "labels": [
+        "stable"
+      ],
+      "notesMd": "# viboard desktop 0.2.1\n\n- **Remote access without a password**: the «Remote access» window. *Share access* gives a link, a QR code and a one-time key for a phone or another computer; *Connect to another device* opens another board by the code `name/key`. The tunnel tool is embedded in the exe — nothing else to install.\n- Without a password the board opens at `http://127.0.0.1:<port>` only; another name is refused with a hint.\n- Fixed: the first-visit help covering the key field on a new device; a revoked device keeping the board on screen; the tunnel tool missing from the exe.\n\nFull list of changes: https://github.com/Vishota/viboard/blob/main/CHANGELOG.md\n",
+      "assets": [
+        {
+          "platform": "windows",
+          "kind": "archive",
+          "href": "/artifacts/viboard/0.2.1/windows/viboard-desktop-0.2.1.exe",
+          "filename": "viboard-desktop-0.2.1.exe",
+          "size": 118617749,
+          "sha256": "01c0a8f27d2c817cfa5f0aa1c9d6da11d525000457b95490a1d5ea15bdd9500b"
+        }
+      ]
+    },
+    {
+      "version": "0.2.0",
+      "publishedAt": "2026-11-26T15:22:14.164Z",
+      "unlisted": false,
+      "labels": [
+        "stable"
+      ],
+      "notesMd": "# viboard desktop 0.2.0\n",
+      "assets": [
+        {
+          "platform": "windows",
+          "kind": "archive",
+          "href": "/artifacts/viboard/0.2.0/windows/viboard-desktop-0.2.0.exe",
+          "filename": "viboard-desktop-0.2.0.exe",
+          "size": 116126797,
+          "sha256": "089496cc62f46fdbcee27ae748b52b29cb78198a7fd7d36875d8075de8ef8fca"
+        }
+      ]
+    }
+  ]
+}
