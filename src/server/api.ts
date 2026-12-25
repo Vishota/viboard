@@ -24,7 +24,7 @@ import {
   saveAsset,
 } from '../core/ops.js';
 import { promptSet, prompts, type PromptContext } from '../core/prompts.js';
-import { listThreads, postOwnerMessage, threadPath } from '../core/threads.js';
+import { listThreads, postOwnerMessage, startGeneralChat, threadPath } from '../core/threads.js';
 import type { BoardState, Card, CardDetail, Project, ReplaceControl } from '../core/types.js';
 import { boardInfoAt, moveBoard, setDefaultBoard } from '../core/home.js';
 import { toPosix } from '../core/paths.js';
@@ -249,12 +249,16 @@ export async function handleJson(
       };
     case '/api/chat': {
       const dir = str(body, 'q');
-      const file = postOwnerMessage(board, dir, str(body, 'text'));
+      // карточка 231: `to` — адресаты в общем чате (теги сессий); в ветке карточки сервер откажет
+      const file = postOwnerMessage(board, dir, str(body, 'text'), body.to);
       // карточка 057 (UD-45): ответ по карточке в blocked/ возвращает её в todo/ с записью answer
       const thread = listThreads(board).find((item) => item.dir === dir);
       if (thread && thread.card !== '') answerReceived(board, thread.card, dir);
       return { file };
     }
+    // карточка 231: общий чат начинает владелец — первое сообщение создаёт тред без карточки
+    case '/api/chat/general':
+      return { q: startGeneralChat(board, str(body, 'text'), body.to) };
     default:
       return null;
   }

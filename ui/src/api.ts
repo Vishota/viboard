@@ -90,8 +90,15 @@ export const api = {
   addColumn: (name: string): Promise<{ added: string }> => post('/api/columns', { action: 'add', name }),
   deleteColumn: (name: string): Promise<{ deleted: string }> => post('/api/columns', { action: 'delete', name }),
   addProject: (body: { name: string; path: string }): Promise<{ project: Project }> => post('/api/project', body),
-  sendMessage: (thread: string, text: string): Promise<{ file: string }> =>
-    own(post('/api/chat', { q: thread, text }), { threadDir: thread }),
+  /** Карточка 231: `to` — теги сессий, кому сообщение общего чата; без них — всем. */
+  sendMessage: (thread: string, text: string, to: string[] = []): Promise<{ file: string }> =>
+    own(post('/api/chat', { q: thread, text, ...(to.length > 0 ? { to } : {}) }), { threadDir: thread }),
+  /** Карточка 231: общий чат начинает владелец — первым сообщением. */
+  startGeneralChat: (text: string, to: string[] = []): Promise<{ q: string }> =>
+    post<{ q: string }>('/api/chat/general', { text, ...(to.length > 0 ? { to } : {}) }).then((result) => {
+      expectActivity({ threadDir: result.q }); // свой новый чат лента не объявляет
+      return result;
+    }),
   /** Архив (карточка 168): карточка уходит и возвращается вместе со своими чатами, чат — сам. */
   archiveCard: (name: string): Promise<{ card: ArchivedCard }> =>
     own(post('/api/card/archive', { name }), { cardName: name }),

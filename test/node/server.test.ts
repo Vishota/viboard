@@ -1,6 +1,6 @@
 import { VERSION } from '../../src/core/version.js';
 import http, { type IncomingMessage } from 'node:http';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -571,5 +571,81 @@ describe('уведомления в Telegram (карточка 186)', () => {
     expect(passed.status).toBe(200);
     await app.close();
     expect(calls).toEqual(['set:true', 'token:000:fake:@owner', 'stop']);
+  });
+});
+
+// Карточка 231: общий чат начинает владелец — первое сообщение создаёт тред без карточки; адресаты (`to`) — теги сессий.
+describe('общий чат (карточка 231)', () => {
+  it('первое сообщение создаёт чат, адресаты уходят во frontmatter; второй чат — отказ', async () => {
+    const app = await boot();
+    const started = await call(
+      app.port,
+      post(app.origin, '/api/chat/general', { text: 'Первая задача', to: ['aaaa1111'] }),
+    );
+    expect(started.status).toBe(200);
+    const dir = (JSON.parse(started.body) as { q: string }).q;
+    expect(dir).toMatch(/^\d{4}-\d{2}-\d{2}T\d{6}Z-owner---q$/u);
+    expect(readFileSync(join(app.board, 'questions', dir, 'README.md'), 'utf8')).toContain('to: [aaaa1111]');
+
+    const again = await call(app.port, post(app.origin, '/api/chat/general', { text: 'Ещё один' }));
+    expect(again.status).toBe(400);
+    expect(again.body).toContain('already exists');
+    await app.close();
+  });
+
+  it('дальнейшие сообщения — с адресатами и без; состояние доски отдаёт их', async () => {
+    const app = await boot();
+    const dir = (
+      JSON.parse((await call(app.port, post(app.origin, '/api/chat/general', { text: 'Начало' }))).body) as {
+        q: string;
+      }
+    ).q;
+    const toAll = await call(app.port, post(app.origin, '/api/chat', { q: dir, text: 'Всем' }));
+    expect(toAll.status).toBe(200);
+    const toOne = await call(
+      app.port,
+      post(app.origin, '/api/chat', { q: dir, text: 'Тебе', to: ['bbbb2222', 'BBBB2222'] }),
+    );
+    expect(toOne.status).toBe(200);
+
+    const state = JSON.parse((await call(app.port, { path: '/api/state' })).body) as BoardState;
+    const chat = state.questions.find((q) => q.dir === dir);
+    expect(chat).toMatchObject({ card: '', answered: true, lastFrom: 'user' });
+    expect(chat?.messages.map((m) => [m.side, m.body, m.to])).toEqual([
+      ['user', 'Начало', []],
+      ['user', 'Всем', []],
+      ['user', 'Тебе', ['bbbb2222']],
+    ]);
+    await app.close();
+  });
+
+  it('неверные адресаты и адресат в ветке карточки — отказ 400; ветка карточки работает как раньше', async () => {
+    const app = await boot();
+    const badStart = await call(app.port, post(app.origin, '/api/chat/general', { text: 'x', to: 'aaaa1111' }));
+    expect(badStart.status).toBe(400);
+    const ownerTag = await call(app.port, post(app.origin, '/api/chat/general', { text: 'x', to: ['owner'] }));
+    expect(ownerTag.status).toBe(400);
+    expect(ownerTag.body).toContain('reserved');
+    expect(readdirSync(join(app.board, 'questions')).filter((f) => !f.startsWith('.'))).toHaveLength(0); // ничего не создано
+
+    const dir = (
+      JSON.parse((await call(app.port, post(app.origin, '/api/chat/general', { text: 'Начало' }))).body) as {
+        q: string;
+      }
+    ).q;
+    const badTo = await call(app.port, post(app.origin, '/api/chat', { q: dir, text: 'x', to: ['bad tag'] }));
+    expect(badTo.status).toBe(200); // тег приводится к формату: badtag
+
+    const card = createCard(app.board, { project: 'test', title: 'Asked', body: 'text' });
+    const { thread } = ask(app.board, card.id, 'aaaa1111', 'A or B?');
+    const inCardThread = await call(
+      app.port,
+      post(app.origin, '/api/chat', { q: thread, text: 'A.', to: ['aaaa1111'] }),
+    );
+    expect(inCardThread.status).toBe(400);
+    expect(inCardThread.body).toContain('only for the general chat');
+    const plain = await call(app.port, post(app.origin, '/api/chat', { q: thread, text: 'A.' }));
+    expect(JSON.parse(plain.body)).toEqual({ file: 'answer.md' });
+    await app.close();
   });
 });

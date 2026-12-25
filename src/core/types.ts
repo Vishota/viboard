@@ -104,12 +104,14 @@ export interface Message {
   body: string;
   /** Имя файла-вложения либо null. */
   attachment: string | null;
+  /** Карточка 231: кому сообщение общего чата — теги сессий; пусто — всем. */
+  to: string[];
 }
 
 /** Тред чата = каталог в questions/: README агента, ответ владельца, сообщения, вложения. */
 export interface Thread {
   dir: string;
-  /** id карточки, к которой вопрос; '' — общий вопрос. */
+  /** id карточки, к которой вопрос; '' — общий чат (его начинает владелец, карточка 231). */
   card: string;
   created: string;
   answered: boolean;

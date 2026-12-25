@@ -47,6 +47,7 @@ const message = (side: 'agent' | 'user', session: string, body: string) => ({
   time: Date.parse('2026-11-23T10:00:00Z'),
   body,
   attachment: null,
+  to: [],
 });
 const DIR = '2026-11-23T100000Z-aaaa1111-001-x-q';
 const thread = (messages: Thread['messages'], extra: Partial<Thread> = {}): Thread => ({
@@ -224,6 +225,16 @@ describe('лента событий: что произошло между опр
     });
     expect(diffBoards(board(), board({ questions: [general] }))).toMatchObject([
       { kind: 'thread-new', cardId: '', title: '' },
+    ]);
+  });
+
+  it('общий чат, начатый владельцем (карточка 231), — его сообщение, а не вопрос агента', () => {
+    const fresh = thread([message('user', 'owner', 'Дальше делай 279')], {
+      dir: '2026-12-25T100000Z-owner---q',
+      card: '',
+    });
+    expect(diffBoards(board(), board({ questions: [fresh] }))).toMatchObject([
+      { kind: 'thread-owner', cardId: '', title: '', attachment: false, answered: false },
     ]);
   });
 

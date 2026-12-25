@@ -37,7 +37,7 @@ export function sessionOf(args: Args): string | undefined {
   try {
     return sessionTag(raw);
   } catch (e) {
-    throw new Fail(`${(e as Error).message}; new tag — viboard session`);
+    throw tagFail(e);
   }
 }
 
@@ -46,8 +46,14 @@ export function requireSession(args: Args): string {
   try {
     return sessionTag(option(args, 'session') ?? process.env[ENV_SESSION]);
   } catch (e) {
-    throw new Fail(`${(e as Error).message}; new tag — viboard session`);
+    throw tagFail(e);
   }
+}
+
+/** Ошибка тега с подсказкой о новом теге — один раз: ядро уже пишет её, когда тега нет вовсе. */
+function tagFail(e: unknown): Fail {
+  const message = (e as Error).message;
+  return new Fail(message.includes('viboard session') ? message : `${message}; new tag — viboard session`);
 }
 
 /**

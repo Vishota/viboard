@@ -39,6 +39,7 @@ const msg = (side: Side, time: number | null, body: string, attachment: string |
   time,
   body,
   attachment,
+  to: [],
 });
 
 /** Общий чат (без карточки): имя карточки спрашивать не нужно. */

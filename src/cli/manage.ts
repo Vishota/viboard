@@ -113,7 +113,7 @@ export function cmdPrompt(args: Args): number {
 export function cmdCardAdd(args: Args): number {
   const board = requireBoard(args);
   if (args.positional[1] !== 'add') {
-    throw new Fail('viboard card add --project <id> --title "<title>" [--body "<text>" | --body-file <file>]');
+    throw new Fail('viboard card add --project <id> --title "<title>" --body "<text>" | --body-file <file>');
   }
   const bodyFile = option(args, 'body-file');
   const body = bodyFile === undefined ? (option(args, 'body') ?? '') : (readText(resolve(bodyFile)) ?? '');

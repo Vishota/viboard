@@ -3,14 +3,19 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { Thread } from '@core/types';
 import { api } from '../api';
 import { draftOf, saveDraft } from '../drafts';
-import { activeThread, cardTitle, state, sync } from '../store';
+import { GENERAL_THREAD, activeThread, cardTitle, state, sync } from '../store';
 import { openModal, toast } from '../modal';
 import CardModal from './CardModal.vue';
 import MessageBubble from './MessageBubble.vue';
+import { stampMs } from '../format';
 import { t } from '../i18n';
 
 const props = defineProps<{ thread: Thread }>();
 const emit = defineEmits<{ back: []; close: [] }>();
+
+/** Карточка 231: общий чат — тред без карточки; пока владелец его не начал, первое сообщение создаёт его. */
+const general = computed(() => props.thread.card === '');
+const fresh = computed(() => props.thread.dir === GENERAL_THREAD);
 
 const MAX_FILE = 20 * 1048576;
 /** Раздел вариантов: `## Options` (протокол) и `## Варианты` (доски, начатые на русском протоколе). */
@@ -72,7 +77,31 @@ const variants = computed(() => {
 /** Быстрые ответы — до первого ответа владельца, как в первом сообщении треда. */
 const quick = computed(() => variants.value.length > 0 && !props.thread.answered);
 
-const title = computed(() => (props.thread.card === '' ? t('Question') : cardTitle(props.thread.card)));
+const title = computed(() => (general.value ? t('General chat') : cardTitle(props.thread.card)));
+
+/**
+ * Карточка 231: кому сообщение — сессии, которые держат карточки или последними писали в карточки вне done/.
+ * Держащие — первыми, дальше по свежести записи.
+ */
+const agents = computed(() => {
+  const seen = new Map<string, number>();
+  for (const c of state.value?.cards ?? []) {
+    if (c.lockedBy) seen.set(c.lockedBy, Number.MAX_SAFE_INTEGER);
+    const last = c.lastEntry;
+    if (last && last.tag !== 'owner' && last.tag !== 'ui-owner' && c.column !== 'done') {
+      seen.set(last.tag, Math.max(seen.get(last.tag) ?? 0, stampMs(last.time)));
+    }
+  }
+  for (const m of props.thread.messages) {
+    if (m.side === 'agent') seen.set(m.session, Math.max(seen.get(m.session) ?? 0, m.time ?? 0));
+  }
+  return [...seen.entries()].sort((a, b) => b[1] - a[1]).map(([tag]) => tag);
+});
+/** Выбранные адресаты; пусто — всем. Сбрасывается после отправки. */
+const to = ref<string[]>([]);
+function toggleTo(tag: string): void {
+  to.value = to.value.includes(tag) ? to.value.filter((x) => x !== tag) : [...to.value, tag];
+}
 
 function scrollToEnd(): void {
   const el = list.value;
@@ -132,16 +161,30 @@ function typed(): void {
 async function send(text: string): Promise<void> {
   const value = text.trim();
   if (value === '' || busy.value) return;
+  // адресаты — в момент отправки; поле и «кому» освобождаются сразу, не дожидаясь ответа сервера:
+  // пока запрос идёт, владелец может уже выбрать следующего адресата и начать писать — поздний ответ
+  // не должен это стирать (найдено вживую: сообщение уходило без адресата)
+  const addresses = general.value ? to.value : [];
   busy.value = true;
+  to.value = [];
+  draft.value = '';
   try {
-    await api.sendMessage(props.thread.dir, value);
-    draft.value = '';
+    if (fresh.value) {
+      // карточка 231: общий чат начинает владелец — первым сообщением
+      const { q } = await api.startGeneralChat(value, addresses);
+      activeThread.value = q;
+    } else {
+      await api.sendMessage(props.thread.dir, value, addresses);
+    }
     await sync();
     await nextTick();
     scrollToEnd();
     autosize();
     input.value?.focus();
   } catch (e) {
+    // не ушло — текст и адресаты возвращаются; набранное за это время не пропадает
+    draft.value = draft.value === '' ? value : `${value}\n\n${draft.value}`;
+    to.value = [...new Set([...addresses, ...to.value])];
     toast(e instanceof Error ? e.message : String(e));
   } finally {
     busy.value = false;
@@ -260,6 +303,9 @@ async function attach(event: Event): Promise<void> {
         :thread="thread.dir"
         :text="index === 0 ? intro : undefined"
       />
+      <p v-if="fresh" class="chat-hint">
+        {{ t('The general chat is not started yet: your first message begins it. Agents read it with viboard inbox.') }}
+      </p>
     </div>
     <div v-if="quick" class="variants">
       <button v-for="variant in variants" :key="variant" type="button" class="btn-sec" @click="send(variant)">
@@ -269,6 +315,28 @@ async function attach(event: Event): Promise<void> {
     <div v-if="canRestore" class="draft-restore">
       <button type="button" class="link-btn" @click="restoreDraft">{{ t('Restore draft') }}</button>
     </div>
+    <!-- карточка 231: кому сообщение общего чата — всем или выбранным сессиям; тег виден у замка карточки -->
+    <div v-if="general" class="chat-to">
+      <span>{{ t('To:') }}</span>
+      <button
+        type="button"
+        class="chip chip-toggle chip-label"
+        :class="{ 'chip-on': to.length === 0 }"
+        @click="to = []"
+      >
+        {{ t('everyone') }}
+      </button>
+      <button
+        v-for="tag in agents"
+        :key="tag"
+        type="button"
+        class="chip chip-toggle chip-label"
+        :class="{ 'chip-on': to.includes(tag) }"
+        @click="toggleTo(tag)"
+      >
+        {{ tag }}
+      </button>
+    </div>
     <div class="composer">
       <button type="button" class="icon-btn composer-attach" :title="t('Attach file')" @click="fileInput?.click()">
         📎
@@ -277,7 +345,7 @@ async function attach(event: Event): Promise<void> {
       <textarea
         ref="input"
         v-model="draft"
-        :placeholder="t('Message')"
+        :placeholder="fresh ? t('The first message starts the general chat') : t('Message')"
         rows="1"
         @keydown="onKeydown"
         @input="typed"

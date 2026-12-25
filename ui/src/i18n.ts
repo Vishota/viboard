@@ -199,7 +199,7 @@ const ru: Record<string, string> = {
   'New project': 'Новый проект',
   'New task': 'Новая задача',
   'No connection to the board server': 'Нет соединения с сервером доски',
-  'No messages': 'Сообщений нет',
+  'No other chats': 'Других чатов нет',
   Password: 'Пароль',
   Priority: 'Приоритет',
   Project: 'Проект',
@@ -303,6 +303,13 @@ const ru: Record<string, string> = {
     'Файл установки не сделал своё дело: {detail}. Запустите его сами.',
   'The installer finished, but the program is still the old one. Run the file again.':
     'Файл установки отработал, а программа осталась прежней. Запустите его ещё раз.',
+  'General chat': 'Общий чат',
+  'Not started: your first message begins it': 'Не начат: его начнёт ваше первое сообщение',
+  'The first message starts the general chat': 'Первое сообщение начнёт общий чат',
+  'The general chat is not started yet: your first message begins it. Agents read it with viboard inbox.':
+    'Общего чата ещё нет — его начнёт ваше первое сообщение. Агенты читают его командой viboard inbox.',
+  'To:': 'Кому:',
+  everyone: 'всем',
 };
 
 export const locales: ReadonlyArray<{ id: Locale; label: string }> = [

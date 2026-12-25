@@ -9,10 +9,10 @@ import { readText } from '../core/fs.js';
 import { ARCHIVE_DIR, ARCHIVED_FROM, newSessionTag } from '../core/names.js';
 import { ask, claim, note, verdictFail, verdictPass, readyForReview } from '../core/ops.js';
 import { toPosix } from '../core/paths.js';
-import { listArchivedThreads, listThreads } from '../core/threads.js';
-import type { Card } from '../core/types.js';
+import { generalChat, listArchivedThreads, listThreads, markGeneralRead, unreadGeneral } from '../core/threads.js';
+import type { Card, Message } from '../core/types.js';
 import { flag, option, type Args } from './args.js';
-import { need, requireBoard, requireSession, textArg } from './context.js';
+import { need, requireBoard, requireSession, sessionOf, textArg } from './context.js';
 import { say } from './io.js';
 
 /** `viboard session` — новый тег сессии (или $VIBOARD_SESSION, если среда его задаёт). */
@@ -21,14 +21,19 @@ export function cmdSession(): number {
   return 0;
 }
 
-/** `viboard ls [колонка | archive]` — вся доска по одной строке на карточку; `archive` — содержимое архива. */
+/** `viboard ls [колонка | archive]` — вся доска по одной строке на карточку; `archive` — содержимое архива.
+ *  Карточка 231: над доской — строка о непрочитанном в общем чате (когда сессия известна). */
 export function cmdLs(args: Args): number {
   const board = requireBoard(args);
   const only = args.positional[1];
   const columns = readColumns(board);
   const wanted = option(args, 'label'); // карточка 059: viboard ls --label v0.2.0
+  const unread = unreadLine(board, sessionOf(args));
   // карточка 168: архив — не колонка, но `viboard ls archive` его показывает
-  if (only === ARCHIVE_DIR) return sayArchive(board, wanted);
+  if (only === ARCHIVE_DIR) {
+    if (unread !== '') say(unread);
+    return sayArchive(board, wanted);
+  }
   if (only !== undefined && !columns.includes(only)) {
     throw new Fail(`no column «${only}»; columns: ${columns.join(', ')}`);
   }
@@ -39,6 +44,7 @@ export function cmdLs(args: Args): number {
       .filter((t) => t.lastFrom === 'agent' && t.card !== '')
       .map((t) => t.card),
   );
+  if (unread !== '') say(unread);
   const idWidth = Math.max(4, ...cards.map((c) => c.id.length)) + 2;
   const projectWidth = Math.min(26, Math.max(4, ...cards.map((c) => c.project.length))) + 2;
   for (const column of columns) {
@@ -175,6 +181,71 @@ export function cmdNote(args: Args): number {
   const board = requireBoard(args);
   const ref = need(args.positional[1], 'card id');
   say(`log/${note(board, ref, requireSession(args), textArg(args, 2, 'note text'))}`);
+  return 0;
+}
+
+/** Карточка 231: строка о непрочитанном в общем чате; нет непрочитанного или сессия не задана — пусто. */
+function unreadLine(board: string, session: string | undefined): string {
+  if (session === undefined) return '';
+  const { items, skipped } = unreadGeneral(board, session);
+  const count = items.length + skipped;
+  return count === 0 ? '' : `general chat: ${count} unread message(s) from the owner — viboard inbox`;
+}
+
+/** Время сообщения одной строкой: `2026-12-25 14:02:10 UTC` — как в именах файлов доски. */
+function when(ms: number | null): string {
+  if (ms === null) return '';
+  const d = new Date(ms);
+  const p = (n: number): string => String(n).padStart(2, '0');
+  return `${d.getUTCFullYear()}-${p(d.getUTCMonth() + 1)}-${p(d.getUTCDate())} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}:${p(d.getUTCSeconds())} UTC`;
+}
+
+/** Кому сообщение общего чата: тебе, всем или другим сессиям — тогда это может быть и не тебе. */
+function addressed(message: Message, tag: string): string {
+  if (message.to.length === 0) return 'to everyone';
+  if (message.to.includes(tag)) return `to you (${tag})`;
+  return `to ${message.to.join(', ')} — not you: general conversation, it may not be for you`;
+}
+
+function sayChatMessage(message: Message, tag: string): void {
+  const who = message.side === 'user' ? `owner · ${addressed(message, tag)}` : `agent ${message.session}`;
+  say('');
+  say(`${when(message.time)} · ${who}`);
+  say(indent(message.attachment === null ? message.body : `attachment ${message.attachment}`));
+}
+
+/**
+ * `viboard inbox [--all]` — непрочитанное от владельца в общем чате (карточка 231): печатается и помечается
+ * прочитанным (`<время>-<тег>-read` в папке чата). `--all` — весь чат как есть, ничего не помечается.
+ */
+export function cmdInbox(args: Args): number {
+  const board = requireBoard(args);
+  const tag = requireSession(args);
+  const chat = generalChat(board);
+  if (chat === null) {
+    say('general chat: the owner has not started it — there are no messages');
+    return 0;
+  }
+  if (flag(args, 'all')) {
+    say(`general chat — the whole chat, ${chat.messages.length} message(s):`);
+    for (const message of chat.messages) sayChatMessage(message, tag);
+    return 0;
+  }
+  const { items, skipped } = unreadGeneral(board, tag);
+  const count = items.length + skipped;
+  if (count === 0) {
+    say('general chat: no unread messages from the owner');
+    return 0;
+  }
+  say(`general chat — ${count} unread message(s) from the owner:`);
+  for (const item of items) sayChatMessage(item.message, tag);
+  if (skipped > 0) {
+    say('');
+    say(
+      `${skipped} message(s) addressed to other sessions are not printed on the first read; new ones come with a note. The whole chat: viboard inbox --all`,
+    );
+  }
+  markGeneralRead(board, tag);
   return 0;
 }
 

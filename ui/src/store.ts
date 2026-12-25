@@ -10,6 +10,8 @@ export const authKind = ref<'password' | 'device'>('password');
 export const chatOpen = ref(false);
 /** Открытый тред чата (dir); null — список. Переживает закрытие панели и попадает в адрес (карточка 072). */
 export const activeThread = ref<string | null>(null);
+/** Карточка 231: общий чат, который владелец ещё не начал, открыт как пустой — первое сообщение создаст его. */
+export const GENERAL_THREAD = 'general';
 
 const POLL_MS = 2500;
 let snapshot = '';

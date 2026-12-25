@@ -48,6 +48,7 @@ const agent = (body: string, time = T): Message => ({
   time,
   body,
   attachment: null,
+  to: [],
 });
 
 const owner = (body: string, time = T + 1000): Message => ({
@@ -56,6 +57,7 @@ const owner = (body: string, time = T + 1000): Message => ({
   time,
   body,
   attachment: null,
+  to: [],
 });
 
 const thread = (messages: Message[]): Thread => ({
@@ -283,6 +285,7 @@ describe('тред чата', () => {
       time: T + 2000,
       body: 'данные.json',
       attachment: '2026-11-23T100002Z-owner-att-данные.json',
+      to: [],
     };
     const wrapper = mount(ThreadView, {
       props: { thread: thread([agent('**Готово**, но `x` сломан'), owner('<b>как есть</b>'), file]) },
@@ -306,6 +309,7 @@ describe('тред чата', () => {
             time: T + 3000,
             body: 'скрин.png',
             attachment: '2026-11-23T100003Z-aaaa1111-att-скрин.png',
+            to: [],
           },
         ]),
       },
@@ -366,7 +370,7 @@ describe('приложение', () => {
     expect(chatButton?.text()).toBe('Chat1');
     await chatButton?.trigger('click');
     expect(wrapper.find('.chat').classes()).toContain('open');
-    expect(wrapper.findAll('.thread-row')).toHaveLength(2);
+    expect(wrapper.findAll('.thread-row')).toHaveLength(3); // общий чат — первой строкой (карточка 231)
     expect(wrapper.findAll('.thread-row .unread')).toHaveLength(1);
     wrapper.unmount();
   });
@@ -906,9 +910,8 @@ describe('чат и карточка связаны (карточка 057)', () 
     chatOpen.value = true;
     const chat = mount(ChatPanel, { attachTo: document.body });
     await flushPromises();
-    const row = chat.find('.thread-row');
-    expect(row.find('.chip').text()).toBe('Приложение');
-    expect(row.text()).toContain('Задача');
+    const row = chat.findAll('.thread-row').find((r) => r.text().includes('Задача'));
+    expect(row?.find('.chip').text()).toBe('Приложение');
     chat.unmount();
     document.body.innerHTML = '';
   });
@@ -993,7 +996,7 @@ describe('поиск по чатам (карточка 174)', () => {
     chatOpen.value = true;
     const wrapper = mount(ChatPanel, { attachTo: document.body });
     const rows = (): string[] => wrapper.findAll('.thread-row b').map((b) => b.text());
-    expect(rows()).toEqual(['Задача', 'Запрос']);
+    expect(rows()).toEqual(['General chat', 'Задача', 'Запрос']); // общий чат — первой строкой
     await wrapper.find('.chat-query').setValue('067');
     // id карточки находится, даже когда его нет ни в заголовке, ни в тексте
     expect(rows()).toEqual(['Запрос']);
@@ -1022,7 +1025,7 @@ describe('поиск по чатам (карточка 174)', () => {
     state.value = withGone();
     chatOpen.value = true;
     const wrapper = mount(ChatPanel, { attachTo: document.body });
-    expect(wrapper.find('.chat-empty').text()).toBe('No messages'); // без запроса архив в список не мешается
+    expect(wrapper.find('.chat-empty').text()).toBe('No other chats'); // без запроса архив в список не мешается
     await wrapper.find('.chat-query').setValue('colour');
     const row = wrapper.find('.thread-row-archived');
     expect(row.find('b').text()).toBe('Задача'); // заголовок чата — имя его карточки
@@ -1479,5 +1482,191 @@ describe('архив (карточка 168)', () => {
     expect(t('Card restored to {column}', { column: 'done' })).toBe('Карточка восстановлена в done');
     wrapper.unmount();
     document.body.innerHTML = '';
+  });
+});
+
+// --- общий чат (карточка 231): владелец пишет, не прерывая агентов; адресаты — теги сессий ---
+describe('общий чат (карточка 231)', () => {
+  const GENERAL_DIR = '2026-12-25T100000Z-owner---q';
+  const general = (messages: Message[]): Thread => ({
+    ...thread(messages),
+    card: '',
+    dir: GENERAL_DIR,
+    created: '2026-12-25T100000Z',
+    answered: true,
+  });
+  /** Сервер: состояние — snapshot; «начать общий чат» отвечает папкой, сообщение — успехом. */
+  function stubChat(snapshot: () => BoardState): Mock<(url: string, init?: RequestInit) => Promise<object>> {
+    const fetchMock = vi.fn((url: string, _init?: RequestInit): Promise<object> => {
+      if (url === '/api/state') {
+        return Promise.resolve({ ok: true, status: 200, text: () => Promise.resolve(JSON.stringify(snapshot())) });
+      }
+      return Promise.resolve({
+        ok: true,
+        status: 200,
+        json: () => Promise.resolve(url === '/api/chat/general' ? { q: GENERAL_DIR } : { file: 'x' }),
+      });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    return fetchMock;
+  }
+  const sent = (
+    fetchMock: Mock<(url: string, init?: RequestInit) => Promise<object>>,
+    url: string,
+  ): Record<string, unknown> => {
+    const body = fetchMock.mock.calls.find((c) => c[0] === url)?.[1]?.body;
+    return typeof body === 'string' ? (JSON.parse(body) as Record<string, unknown>) : {};
+  };
+  const headButtons = (wrapper: ReturnType<typeof mount>): string[] =>
+    wrapper.findAll('.chat-head button').map((b) => b.text());
+  const chips = (wrapper: ReturnType<typeof mount>): string[] => wrapper.findAll('.chat-to .chip').map((c) => c.text());
+  /** Три карточки: одну держит aaaa1111; в другой последним писал агент вне done/; третья — в done/. */
+  const withAgents = (): BoardState =>
+    board([
+      card({ lockedBy: 'aaaa1111' }),
+      card({
+        id: '003-z',
+        name: 'app-003-z',
+        slug: 'z',
+        lastEntry: { time: '2026-11-22T100000Z', tag: 'bbbb2222', type: 'review' },
+      }),
+      card({
+        id: '002-y',
+        name: 'app-002-y',
+        slug: 'y',
+        column: 'done',
+        lastEntry: { time: '2026-11-23T100000Z', tag: 'done9999', type: 'done' },
+      }),
+    ]);
+
+  it('в списке «Общий чат» — первой строкой; не начат — открыт как пустой: подсказка, «кому», без действий над чатом', async () => {
+    stubChat(() => board());
+    chatOpen.value = true;
+    const wrapper = mount(ChatPanel, { attachTo: document.body });
+    const rows = wrapper.findAll('.thread-row');
+    expect(rows[0]?.text()).toContain('General chat');
+    expect(rows[0]?.text()).toContain('Not started: your first message begins it');
+    expect(wrapper.find('.chat-empty').text()).toBe('No other chats'); // под закреплённой строкой — о карточках
+
+    await rows[0]?.trigger('click');
+    await flushPromises();
+    expect(activeThread.value).toBe('general');
+    expect(wrapper.find('.chat-hint').text()).toContain('The general chat is not started yet');
+    expect(wrapper.find('textarea').attributes('placeholder')).toBe('The first message starts the general chat');
+    expect(wrapper.find('.chat-to').text()).toContain('To:');
+    expect(chips(wrapper)).toEqual(['everyone']); // агентов на доске нет — только «всем»
+    expect(headButtons(wrapper)).toEqual(['‹', '✕']); // ни «Игнорировать», ни «Архив»
+    wrapper.unmount();
+  });
+
+  it('первое сообщение создаёт общий чат с адресатами и открывает его; кому — держащие карточки и писавшие вне done/', async () => {
+    const fetchMock = stubChat(withAgents);
+    state.value = withAgents();
+    chatOpen.value = true;
+    activeThread.value = 'general';
+    const wrapper = mount(ChatPanel, { attachTo: document.body });
+    // держащий карточку — первым, дальше по свежести записи; карточка в done/ и записи владельца не в счёт
+    expect(chips(wrapper)).toEqual(['everyone', 'aaaa1111', 'bbbb2222']);
+    await wrapper.findAll('.chat-to .chip')[2]?.trigger('click');
+    await wrapper.findAll('.chat-to .chip')[1]?.trigger('click');
+    expect(wrapper.findAll('.chat-to .chip.chip-on').map((c) => c.text())).toEqual(['aaaa1111', 'bbbb2222']); // «всем» уже не выбран
+
+    await wrapper.find('textarea').setValue('После карточки возьми 279');
+    await wrapper.find('.composer .btn').trigger('click');
+    await flushPromises();
+    expect(sent(fetchMock, '/api/chat/general')).toEqual({
+      text: 'После карточки возьми 279',
+      to: ['bbbb2222', 'aaaa1111'],
+    });
+    expect(activeThread.value).toBe(GENERAL_DIR);
+    wrapper.unmount();
+  });
+
+  it('в начатом общем чате: адресат виден на сообщении, уходит с адресатами; после отправки — снова «всем»', async () => {
+    // доска с начатым общим чатом: сообщение «всем» и сообщение одной сессии
+    const started = (): BoardState => ({
+      ...withAgents(),
+      questions: [general([owner('Всем привет'), { ...owner('Только тебе'), to: ['aaaa1111'] }])],
+    });
+    const fetchMock = stubChat(started);
+    state.value = started();
+    chatOpen.value = true;
+    activeThread.value = GENERAL_DIR;
+    const wrapper = mount(ChatPanel, { attachTo: document.body });
+    expect(wrapper.find('.chat-hint').exists()).toBe(false);
+    expect(wrapper.find('textarea').attributes('placeholder')).toBe('Message');
+    expect(wrapper.findAll('.msg-to').map((n) => n.text())).toEqual(['→ aaaa1111']); // у «всем» адресата нет
+    expect(headButtons(wrapper)).toEqual(['‹', 'Archive', '✕']); // нет ни карточки, ни вопроса — только архив
+
+    await wrapper.findAll('.chat-to .chip')[1]?.trigger('click');
+    await wrapper.find('textarea').setValue('Собери отчёт');
+    await wrapper.find('.composer .btn').trigger('click');
+    await flushPromises();
+    expect(sent(fetchMock, '/api/chat')).toEqual({ q: GENERAL_DIR, text: 'Собери отчёт', to: ['aaaa1111'] });
+    expect(wrapper.findAll('.chat-to .chip.chip-on').map((c) => c.text())).toEqual(['everyone']);
+    wrapper.unmount();
+  });
+
+  it('пока сообщение уходит, поздний ответ не стирает нового адресата и новый текст; не ушло — возвращается', async () => {
+    // найдено вживую: ответ предыдущей отправки пришёл, когда следующий адресат уже выбран, — и стёр его
+    const started = (): BoardState => ({ ...withAgents(), questions: [general([owner('Всем привет')])] });
+    let release: () => void = () => undefined;
+    let ok = true;
+    const fetchMock = vi.fn((url: string, _init?: RequestInit): Promise<object> => {
+      if (url === '/api/state') {
+        return Promise.resolve({ ok: true, status: 200, text: () => Promise.resolve(JSON.stringify(started())) });
+      }
+      // ответ сервера — по команде теста: запрос «висит», пока его не отпустят
+      return new Promise((resolve) => {
+        release = () =>
+          resolve(
+            ok
+              ? { ok: true, status: 200, json: () => Promise.resolve({ file: 'x' }) }
+              : { ok: false, status: 500, json: () => Promise.resolve({ error: 'disk full' }) },
+          );
+      });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    state.value = started();
+    chatOpen.value = true;
+    activeThread.value = GENERAL_DIR;
+    const wrapper = mount(ChatPanel, { attachTo: document.body });
+    const field = wrapper.find('textarea');
+    const chosen = (): string[] => wrapper.findAll('.chat-to .chip.chip-on').map((c) => c.text());
+    const send = async (): Promise<void> => {
+      await wrapper.find('.composer .btn').trigger('click');
+    };
+
+    await wrapper.findAll('.chat-to .chip')[1]?.trigger('click');
+    await field.setValue('Первое');
+    await send();
+    expect(field.element.value).toBe(''); // поле освобождено сразу — ответ ещё не пришёл
+    // ответ не пришёл: владелец выбирает следующего адресата и пишет следующее
+    await wrapper.findAll('.chat-to .chip')[2]?.trigger('click');
+    await field.setValue('Второе');
+    release();
+    await flushPromises();
+    expect(chosen()).toEqual(['bbbb2222']);
+    expect(field.element.value).toBe('Второе');
+    expect(sent(fetchMock, '/api/chat')).toEqual({ q: GENERAL_DIR, text: 'Первое', to: ['aaaa1111'] });
+
+    // не ушло — текст и адресаты возвращаются, набранное за это время не пропадает
+    await field.setValue('Не ушло');
+    ok = false;
+    await send();
+    await field.setValue('Успел набрать');
+    release();
+    await flushPromises();
+    expect(field.element.value).toBe('Не ушло\n\nУспел набрать');
+    expect(chosen()).toEqual(['bbbb2222']);
+    expect(toasts.value.at(-1)?.text).toBe('disk full');
+    wrapper.unmount();
+  });
+
+  it('в ветке карточки выбора адресатов нет', () => {
+    stubChat(() => board([card()]));
+    const wrapper = mount(ThreadView, { props: { thread: thread([agent('Вопрос')]) } });
+    expect(wrapper.find('.chat-to').exists()).toBe(false);
+    wrapper.unmount();
   });
 });

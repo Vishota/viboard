@@ -8,7 +8,8 @@ export const APP = 'viboard';
 export type { Verdict } from './types.js';
 
 export const LOG_KINDS = ['note', 'decision', 'question', 'blocked', 'answer', 'review', 'done'] as const;
-export const THREAD_KINDS = ['q', 'msg', 'att'] as const;
+/** `read` — отметка сессии в общем чате (карточка 231): прочитано до этого времени. */
+export const THREAD_KINDS = ['q', 'msg', 'att', 'read'] as const;
 export type LogKind = (typeof LOG_KINDS)[number];
 export type ThreadKind = (typeof THREAD_KINDS)[number];
 export type Kind = LogKind | ThreadKind;
@@ -61,6 +62,8 @@ export const SLUG_RE = new RegExp(`^${P.slug}$`);
 export const PROJECT_RE = new RegExp(`^${P.project}$`);
 export const MSG_RE = new RegExp(`^(${P.stamp})-(${P.tag})-msg\\.md$`);
 export const ATT_RE = new RegExp(`^(${P.stamp})-(${P.tag})-att-(.+)$`);
+/** Отметка прочитанного в треде: <время>-<тег>-read — сессия прочитала чат до этого времени. */
+export const READ_RE = new RegExp(`^(${P.stamp})-(${P.tag})-read$`);
 /** Запись в log/ карточки: <время>-<тег>-<тип>.md (карточка известна по каталогу). */
 export const CARD_ENTRY_RE = new RegExp(`^(${P.stamp})-(${P.tag})-(${LOG})\\.md$`);
 /** Запись в log/ доски: <время>-<тег>-<id>-<тип>.md (карточка — в имени: лента читается через ls). */
@@ -243,6 +246,7 @@ export interface StampInput {
  * Токен имени записи: <время>-<тег>-[<id>-]<тип>. Файл записи = токен + .md; каталог треда = токен (тип q);
  * вложение треда = токен + -<имя файла> (тип att). Коллизия — следующая свободная секунда.
  * Сообщения и вложения треда (msg, att) одной сессии не делят секунду: порядок имён = порядок создания.
+ * Тред без карточки — общий чат (карточка 231): место карточки занимает `-`, `<время>-<тег>---q`.
  */
 export function stamp({
   dir,
@@ -261,7 +265,7 @@ export function stamp({
   const d = new Date(now.getTime());
   for (let i = 0; i < 3600; i++, d.setUTCSeconds(d.getUTCSeconds() + 1)) {
     const head = `${utcStamp(d)}-${tag}`;
-    const token = card ? `${head}-${card}-${kind}` : `${head}-${kind}`;
+    const token = card ? `${head}-${card}-${kind}` : kind === 'q' ? `${head}---q` : `${head}-${kind}`;
     const clash =
       taken.some((f) => f === token || f === `${token}.md` || (kind === 'att' && f.startsWith(`${token}-`))) ||
       (chat && taken.some((f) => f.startsWith(`${head}-`))) ||

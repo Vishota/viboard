@@ -88,6 +88,12 @@ export function diffBoards(prev: BoardState | null, next: BoardState): Change[] 
     const old = beforeThreads.get(thread.dir);
     if (old === undefined) {
       if (wasArchivedThreads.has(thread.dir)) continue; // вернувшийся из архива чат объявит раздел архива
+      // общий чат начинает владелец (карточка 231): это его сообщение, а не вопрос агента
+      if (thread.messages[0]?.side === 'user') {
+        ownerWrote.add(thread.card);
+        out.push({ ...threadBase(thread), kind: 'thread-owner', attachment: false, answered: false });
+        continue;
+      }
       newThreads.add(thread.card);
       out.push({ ...threadBase(thread), kind: 'thread-new', tag: thread.messages[0]?.session });
       continue;

@@ -10,6 +10,7 @@ import {
   cmdClaim,
   cmdFail,
   cmdFind,
+  cmdInbox,
   cmdLs,
   cmdNote,
   cmdPass,
@@ -42,6 +43,7 @@ For an AI agent
   1. viboard prompt — prints a ready briefing: the board folder and its rules file
   2. Read that file, <board>/AGENTS.md — about 80 lines, the whole rule set
   3. viboard ls → pick a free card → viboard session → viboard claim <id>
+  4. viboard inbox → unread messages from the owner in the general chat: what to do next, or just a note
   Need the owner? viboard ask <id> "<question>" — a thread is the only channel, never a file in the card; one question — one thread.
   Done? viboard review <id> "<what was done>".
 
@@ -57,6 +59,10 @@ Start
 Agent   (board: --board <path> → $VIBOARD_BOARD → the default folder, see «Board folder»; tag: --session or $VIBOARD_SESSION)
   viboard session                          new session tag
   viboard ls [column | archive]            cards: P · id · project · lock · title
+                                         and, above them, the unread messages from the owner in the general chat
+  viboard inbox [--all]                    unread messages from the owner in the general chat — printed and marked read
+                                         to you, to everyone or to other sessions: that is general conversation, it may not be for you
+                                         --all: the whole chat as it is, nothing is marked
   viboard show <id> [--log]                card: path, README, log entries
   viboard find <id|fragment>               path to the card
   viboard claim <id> [--force]             take it: lock → entry → doing/
@@ -79,7 +85,7 @@ Manager
   viboard prompt [id] [--role R]           briefing for a new session: executor | reviewer | manager
 
 By hand
-  viboard card add --project <id> --title "<title>" [--body "<text>" | --body-file F] [--priority 1-5] [--column C] [--label "a,b"]
+  viboard card add --project <id> --title "<title>" --body "<text>" | --body-file <file> [--priority 1-5] [--column C] [--label "a,b"]
                                          the card always gets the label agent; state it anyway: --label agent
   viboard stamp --session <tag> --card <id|-> --kind <type> [--dir <directory>]
   viboard shell                            shell commands for your OS
@@ -99,6 +105,7 @@ const COMMANDS: Record<string, Handler> = {
   board: cmdBoard,
   session: cmdSession,
   ls: cmdLs,
+  inbox: cmdInbox,
   show: cmdShow,
   find: cmdFind,
   claim: cmdClaim,

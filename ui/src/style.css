@@ -1013,6 +1013,34 @@ a {
   padding: 14px;
 }
 
+/* Карточка 231: кому сообщение общего чата — переключатели тегов сессий над полем ввода */
+.chat-to {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px 0;
+  font-size: 12px;
+  color: var(--dim);
+}
+
+.chat-to .chip {
+  background: none;
+  line-height: 1.5;
+}
+
+.chat-hint {
+  margin: 0;
+  padding: 12px 14px;
+  color: var(--dim);
+  font-size: 12px;
+}
+
+.msg-to {
+  font-size: 12px;
+  opacity: 0.75;
+}
+
 /* Карточка 175 (найдено владельцем): при длинном заголовке чата плашка проекта сжималась до «Vis…».
    Имя проекта читается целиком — место уступает заголовок; плашка ограничена половиной строки. */
 .thread-top .chip {

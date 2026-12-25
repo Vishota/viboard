@@ -3,14 +3,30 @@ import { computed, ref } from 'vue';
 import type { ArchivedThread, CardSummary, Thread } from '@core/types';
 import { api } from '../api';
 import { attachmentName, formatDateTime, preview, stampMs } from '../format';
-import { activeThread, cardTitle, chatOpen, projectName, state, sync } from '../store';
+import { GENERAL_THREAD, activeThread, cardTitle, chatOpen, projectName, state, sync } from '../store';
 import { toast } from '../modal';
 import ThreadView from './ThreadView.vue';
 import { t } from '../i18n';
 
 const questions = computed(() => state.value?.questions ?? []);
 const archived = computed(() => state.value?.archive.threads ?? []);
-const thread = computed(() => questions.value.find((x) => x.dir === activeThread.value) ?? null);
+/** Карточка 231: общий чат — один на доску (тред без карточки); не начат — null. */
+const general = computed(() => questions.value.find((x) => x.card === '') ?? null);
+/** Не начатый общий чат открыт как пустой: первое сообщение владельца создаст его (ThreadView). */
+const freshChat: Thread = {
+  dir: GENERAL_THREAD,
+  card: '',
+  created: '',
+  answered: false,
+  lastFrom: 'agent',
+  messages: [],
+};
+const thread = computed<Thread | null>(() => {
+  if (activeThread.value === GENERAL_THREAD) return general.value ?? freshChat;
+  return questions.value.find((x) => x.dir === activeThread.value) ?? null;
+});
+/** Список без общего чата: он всегда первой строкой. */
+const cardThreads = computed(() => questions.value.filter((x) => x.card !== ''));
 
 /** Последнее сообщение треда одной строкой — для списка. */
 function lastLine(x: Thread): string {
@@ -22,7 +38,7 @@ function lastLine(x: Thread): string {
 /** Карточка ветки: в списке чата видно её проект — вопрос однозначно связан с карточкой (карточка 057). */
 const cardOf = (x: Thread): CardSummary | undefined => state.value?.cards.find((c) => c.id === x.card);
 
-const title = (x: Thread): string => (x.card === '' ? t('Question') : cardTitle(x.card));
+const title = (x: Thread): string => (x.card === '' ? t('General chat') : cardTitle(x.card));
 
 // --- поиск по чатам (карточка 174) ---
 // Ищет по всей переписке, заголовку чата, id его карточки («вопрос по карточке 067») и проекту.
@@ -39,7 +55,7 @@ const cardAnywhere = (id: string): { title: string; project: string } => {
 
 const liveHits = computed(() =>
   needle.value === ''
-    ? questions.value
+    ? cardThreads.value
     : questions.value.filter((x) =>
         [title(x), x.card, cardAnywhere(x.card).project, ...x.messages.map((m) => m.body)]
           .join('\n')
@@ -92,7 +108,20 @@ async function restore(item: ArchivedThread): Promise<void> {
           />
         </div>
         <div class="chat-list">
-          <p v-if="needle === '' && questions.length === 0" class="empty chat-empty">{{ t('No messages') }}</p>
+          <!-- карточка 231: общий чат — всегда первой строкой; не начат — его начнёт первое сообщение владельца -->
+          <button v-if="needle === ''" type="button" class="thread-row" @click="activeThread = GENERAL_THREAD">
+            <span class="dot" :class="{ unread: general?.lastFrom === 'agent' }"></span>
+            <span class="thread-main">
+              <span class="thread-top">
+                <b>{{ t('General chat') }}</b>
+                <time v-if="general">{{ formatDateTime(stampMs(general.created)) }}</time>
+              </span>
+              <span class="thread-preview">{{
+                general ? lastLine(general) : t('Not started: your first message begins it')
+              }}</span>
+            </span>
+          </button>
+          <p v-if="needle === '' && cardThreads.length === 0" class="empty chat-empty">{{ t('No other chats') }}</p>
           <p v-else-if="needle !== '' && liveHits.length === 0 && archivedHits.length === 0" class="empty chat-empty">
             {{ t('Nothing found') }}
           </p>
@@ -112,7 +141,7 @@ async function restore(item: ArchivedThread): Promise<void> {
             <span class="dot"></span>
             <span class="thread-main">
               <span class="thread-top">
-                <b>{{ a.card === '' ? t('Question') : cardAnywhere(a.card).title }}</b>
+                <b>{{ a.card === '' ? t('General chat') : cardAnywhere(a.card).title }}</b>
                 <span v-if="a.card !== '' && cardAnywhere(a.card).project !== ''" class="chip">
                   {{ cardAnywhere(a.card).project }}
                 </span>

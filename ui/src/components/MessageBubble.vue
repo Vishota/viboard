@@ -23,7 +23,11 @@ const time = computed(() => (props.message.time === null ? '' : formatTime(props
     </a>
     <a v-else :href="url">📎 {{ attachmentName(file) }}</a>
   </div>
-  <div v-else-if="message.side === 'user'" class="msg user">{{ message.body }}</div>
+  <!-- Карточка 231: сообщение общего чата может быть адресовано сессиям — адресат виден в пузыре. -->
+  <div v-else-if="message.side === 'user'" class="msg user">
+    <div v-if="message.to.length > 0" class="msg-to">→ {{ message.to.join(', ') }}</div>
+    {{ message.body }}
+  </div>
   <!-- Текст агента: renderMarkdown экранирует всё, разметка строится поверх. -->
   <div v-else class="msg agent">
     <div class="msg-line">{{ t('agent') }} · {{ message.session }}{{ time === '' ? '' : ` · ${time}` }}</div>
