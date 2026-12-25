@@ -25,6 +25,9 @@ CLI: `npx viboard <command>` (below — `viboard`; `viboard help` lists every co
   labels.yml                   known labels; a card takes them in its frontmatter
   backlog/ todo/ doing/ blocked/ review/ done/    columns = statuses
   questions/                   chat threads with the owner
+    <time>-<tag>-<card id>-q/  a thread; without a card — the general chat, <time>-<tag>---q
+    <time>-<tag>-msg.md         a message; `to: [tag, …]` in its frontmatter — whom it is for (no `to` — everyone)
+    <time>-<tag>-read           a session has read the general chat up to this time
   log/                         entries about closed cards
   archive/                     archived cards, their threads in archive/questions/; not a column
   <project>-<NNN>-<slug>/                 the priority lives in the card, not in the name
@@ -44,10 +47,12 @@ Status: `backlog` — the task is not ready · `todo` — ready to take · `doin
 2. The card is named in your assignment (`viboard find <id>`); otherwise take the top free card in `todo/`: `viboard ls todo`.
 3. `viboard claim <id>` → `lock-<tag>`, a log entry, `doing/`. At most 2 cards in `doing/` per session. A card that is taken is left alone; a `lock-` older than 24h can be taken over (`--force`).
 4. `viboard show <id>` → read `README.md`. Read the log only as needed (`--log`).
+5. `viboard inbox` → unread messages from the owner in the general chat. Read them again before you hand the card to review.
 
 ## Working
 
 - Worth remembering later — `viboard note <id> "<1–3 lines>"`.
+- **The general chat.** The owner writes there without interrupting anyone: what to do next, or just a note. A message is addressed to session tags or to everyone, and every session sees all of them — a message to other sessions is general conversation: it may not be for you. `viboard inbox` prints what is unread for your tag and marks it read; `viboard ls` shows how many are unread; `viboard inbox --all` prints the whole chat and marks nothing. Agents do not write in the general chat — their answer is the work and the entries of the card.
 - Labels live in the card's frontmatter: `labels: [agent, v0.2.0]`. A card you create with `viboard card add` always gets `agent` — state it explicitly anyway: `--label agent`; other labels — `--label "bug,v0.2.0"`. A version label (`v0.2.0`) filters the board in the interface and is found without opening cards: `rg -l "v0.2.0" <board> -g README.md`. A card without `agent` was written by the owner.
 - Need the owner's answer — `viboard ask <id> "<question>"`. The thread in `questions/` is the only channel for a question; the card moves to `blocked/`. Do not extend the task text.
   - **One thread — one question.** A second question is a second `ask`: the owner picks one option per thread, so several questions in one thread cannot be answered one at a time. The card returns to `todo/` at the first answer — before continuing, read its other threads too (`viboard show <id>`).
