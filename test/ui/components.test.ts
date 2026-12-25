@@ -1559,6 +1559,25 @@ describe('общий чат (карточка 231)', () => {
     wrapper.unmount();
   });
 
+  it('другой чат без карточки (общий вопрос агента) не пропадает из списка', () => {
+    // общий чат — первый чат без карточки; второй такой остаётся рядовой строкой
+    const legacy: Thread = {
+      ...thread([agent('Общий вопрос от агента')]),
+      card: '',
+      dir: '2026-12-25T090000Z-aaaa1111---q',
+      created: '2026-12-25T090000Z',
+    };
+    const snapshot = (): BoardState => ({ ...board(), questions: [general([owner('Всем привет')]), legacy] });
+    stubChat(snapshot);
+    state.value = snapshot();
+    chatOpen.value = true;
+    const wrapper = mount(ChatPanel, { attachTo: document.body });
+    const rows = wrapper.findAll('.thread-row');
+    expect(rows).toHaveLength(2);
+    expect(rows.some((r) => r.text().includes('Общий вопрос от агента'))).toBe(true);
+    wrapper.unmount();
+  });
+
   it('первое сообщение создаёт общий чат с адресатами и открывает его; кому — держащие карточки и писавшие вне done/', async () => {
     const fetchMock = stubChat(withAgents);
     state.value = withAgents();

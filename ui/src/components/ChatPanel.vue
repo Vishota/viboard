@@ -25,8 +25,11 @@ const thread = computed<Thread | null>(() => {
   if (activeThread.value === GENERAL_THREAD) return general.value ?? freshChat;
   return questions.value.find((x) => x.dir === activeThread.value) ?? null;
 });
-/** Список без общего чата: он всегда первой строкой. */
-const cardThreads = computed(() => questions.value.filter((x) => x.card !== ''));
+/**
+ * Список без общего чата: он всегда первой строкой. Прочие чаты без карточки (общий вопрос агента)
+ * остаются строками — ни один чат не пропадает из списка.
+ */
+const cardThreads = computed(() => questions.value.filter((x) => x !== general.value));
 
 /** Последнее сообщение треда одной строкой — для списка. */
 function lastLine(x: Thread): string {
