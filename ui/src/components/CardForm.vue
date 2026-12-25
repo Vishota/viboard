@@ -10,7 +10,8 @@ import { confirmDialog, guardModal, MODAL_ID, toast } from '../modal';
 const props = defineProps<{
   card?: { name: string; title: string; body: string; project: string; priority: number; labels?: string[] };
 }>();
-const emit = defineEmits<{ close: []; saved: [] }>();
+/** `saved` — с именем папки карточки: созданная открывается (карточка 278). */
+const emit = defineEmits<{ close: []; saved: [name: string] }>();
 const modalId = inject(MODAL_ID, undefined); // вне стека окон (тест) — охранять нечего
 
 const LAST_PROJECT = 'viboard.lastProject';
@@ -190,7 +191,7 @@ async function submit(): Promise<void> {
       /* без запоминания проекта тоже работает */
     }
     await sync();
-    emit('saved');
+    emit('saved', savedCard.name);
   } catch (e) {
     error.value = e instanceof Error ? e.message : String(e);
   } finally {
@@ -258,7 +259,8 @@ async function submit(): Promise<void> {
         <button type="button" class="btn-sec btn-mini" @click="addLabel">{{ t('Add label') }}</button>
       </div>
     </div>
-    <div class="field">
+    <!-- карточка 279: описание занимает всё, что осталось от окна, — уголка ручного ресайза нет -->
+    <div class="field field-grow">
       <label for="task-body">{{ t('Description') }}</label>
       <textarea id="task-body" v-model="body" name="body" required rows="7"></textarea>
       <span class="hint">{{ t('Paste a screenshot with Ctrl+V') }}</span>

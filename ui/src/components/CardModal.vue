@@ -133,7 +133,8 @@ async function copyForAgent(): Promise<void> {
 </script>
 
 <template>
-  <ModalShell @close="emit('close')">
+  <!-- карточка 279: в правке окно во всю высоту — описание занимает всё, что осталось -->
+  <ModalShell :fill="editing" @close="emit('close')">
     <CardForm
       v-if="editing && detail"
       :card="{

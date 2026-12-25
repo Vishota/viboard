@@ -207,6 +207,75 @@ describe('тред чата', () => {
     wrapper.unmount();
   });
 
+  it('поле растёт по тексту до всей высоты панели чата — не до 140 пикселей; окно изменилось — пересчёт (карточка 279)', async () => {
+    stubServer(() => board());
+    const wrapper = mount(ThreadView, { props: { thread: thread([agent('Вопрос')]) }, attachTo: document.body });
+    const area = wrapper.find('textarea');
+    const field = area.element as HTMLTextAreaElement;
+    const panel = field.closest<HTMLElement>('.chat-thread');
+    if (!panel) throw new Error('нет панели чата');
+    // раскладки в happy-dom нет: высота панели и высота текста — заданные
+    const style = document.createElement('style');
+    style.textContent = '.msgs { min-height: 96px; }'; // сообщения уступают место, но не ниже этого
+    document.head.append(style);
+    const layout = (panelHeight: number, textHeight: number): void => {
+      Object.defineProperty(panel, 'clientHeight', { value: panelHeight, configurable: true });
+      Object.defineProperty(field, 'scrollHeight', { value: textHeight, configurable: true });
+    };
+    const grown = async (panelHeight: number, textHeight: number): Promise<string> => {
+      layout(panelHeight, textHeight);
+      await area.trigger('input');
+      return field.style.height;
+    };
+
+    expect(await grown(600, 900)).toBe('504px'); // длинный текст — всё, кроме минимума сообщений (600 − 96)
+    expect(await grown(600, 90)).toBe('90px'); // короткий — по тексту
+    expect(await grown(100, 900)).toBe('38px'); // низкая панель: сообщения съели место — одна строка
+    expect(await grown(20, 900)).toBe('38px'); // совсем нет места — тоже
+
+    layout(300, 900); // окно изменилось: текст перелёг по-новому — поле пересчитано
+    window.dispatchEvent(new Event('resize'));
+    expect(field.style.height).toBe('204px');
+
+    const off = vi.spyOn(window, 'removeEventListener');
+    wrapper.unmount();
+    expect(off.mock.calls.some((call) => call[0] === 'resize')).toBe(true); // слушатель снят
+    off.mockRestore();
+    style.remove();
+  });
+
+  it('ссылка «восстановить черновик» уходит при вводе — поле занимает и её место (найдено вживую, карточка 279)', async () => {
+    stubServer(() => board());
+    const dir = '2026-11-23T100000Z-aaaa1111-001-x-draft-279';
+    const props = { thread: { ...thread([agent('Вопрос')]), dir } };
+    const first = mount(ThreadView, { props, attachTo: document.body });
+    await first.find('textarea').setValue('набранное раньше');
+    first.unmount();
+    document.body.innerHTML = '';
+
+    const style = document.createElement('style');
+    style.textContent = '.msgs { min-height: 96px; }';
+    document.head.append(style);
+    const second = mount(ThreadView, { props, attachTo: document.body });
+    const area = second.find('textarea');
+    const field = area.element as HTMLTextAreaElement;
+    const panel = field.closest<HTMLElement>('.chat-thread');
+    const link = document.querySelector<HTMLElement>('.draft-restore');
+    if (!panel || !link) throw new Error('нет ссылки «восстановить черновик»');
+    // раскладки в happy-dom нет: размеры — заданные; ссылка выше поля занимает 25
+    Object.defineProperty(panel, 'clientHeight', { value: 600, configurable: true });
+    Object.defineProperty(field, 'scrollHeight', { value: 900, configurable: true });
+    Object.defineProperty(link, 'offsetHeight', { value: 25, configurable: true });
+
+    await area.setValue('длинный текст');
+    await flushPromises(); // ссылка ушла после перерисовки — высота пересчитана без неё
+    expect(field.style.height).toBe('504px'); // 600 − 96, а не 479
+
+    await area.setValue('');
+    second.unmount();
+    style.remove();
+  });
+
   it('текст агента показывается разметкой, владельца — как написан; вложения — картинки и ссылки', () => {
     const file: Message = {
       side: 'user',

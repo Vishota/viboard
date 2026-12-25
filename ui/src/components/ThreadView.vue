@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import type { Thread } from '@core/types';
 import { api } from '../api';
 import { draftOf, saveDraft } from '../drafts';
@@ -89,19 +89,45 @@ watch(
   { immediate: true },
 );
 
-/** Высота поля — по тексту; через CSSOM, чтобы обойтись без встроенных стилей в разметке. */
+/**
+ * Высота поля — по тексту (через CSSOM, без встроенных стилей в разметке). Карточка 279: растёт до максимально
+ * возможной высоты — сколько в панели чата не занято шапкой и прочим; сообщения уступают место, но не ниже своего
+ * min-height (style.css): найдено вживую — без него поле выталкивало кнопку «Отправить» за край панели.
+ */
 function autosize(): void {
   const el = input.value;
   if (!el) return;
+  let room = 140; // вне панели чата — прежний потолок
+  const panel = el.closest<HTMLElement>('.chat-thread');
+  if (panel) {
+    let taken = 0;
+    let kept = 0;
+    for (const node of panel.children) {
+      if (node.classList.contains('msgs')) kept = parseFloat(getComputedStyle(node).minHeight) || 0;
+      else if (node instanceof HTMLElement) {
+        // композер посчитан вместе с полем — высоту поля вычитаем, она и пересчитывается
+        taken += node.offsetHeight - (node.querySelector('textarea') === el ? el.offsetHeight : 0);
+      }
+    }
+    room = panel.clientHeight - taken - kept;
+  }
   el.style.height = '38px';
-  el.style.height = `${Math.min(el.scrollHeight, 140)}px`;
+  el.style.height = `${Math.min(el.scrollHeight, Math.max(room, 38))}px`;
 }
 
 onMounted(() => {
   scrollToEnd();
   autosize();
   input.value?.focus();
+  window.addEventListener('resize', autosize); // окно изменилось — текст перелёг по-новому
 });
+onBeforeUnmount(() => window.removeEventListener('resize', autosize));
+
+/** Ввод: пересчитать сразу и после перерисовки — ссылка «восстановить черновик» уходит и освобождает место. */
+function typed(): void {
+  autosize();
+  void nextTick(autosize);
+}
 
 async function send(text: string): Promise<void> {
   const value = text.trim();
@@ -254,7 +280,7 @@ async function attach(event: Event): Promise<void> {
         :placeholder="t('Message')"
         rows="1"
         @keydown="onKeydown"
-        @input="autosize"
+        @input="typed"
       ></textarea>
       <button type="button" class="btn" :disabled="busy" @click="send(draft)">{{ t('Send') }}</button>
     </div>
