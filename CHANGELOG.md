@@ -2,6 +2,16 @@
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Card numbers refer to the project board.
 
+## [Unreleased]
+
+### Added
+
+- **A new card opens at once** (278). After *Create*, the window of the new card replaces the form — no need to look for the card on the board. The page address carries the card, so a link opens the same.
+
+### Changed
+
+- **Text fields take all the height they can; the manual resize corner is gone** (279). The card window — new and edit — is as tall as the screen, and the description takes what is left. The chat field grows with the text up to the height of the chat panel and keeps a small strip for messages. Found live: without that strip a long message pushed *Send* out of the panel.
+
 ## [0.2.2] — 2026-12-10
 
 ### Added
