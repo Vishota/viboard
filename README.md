@@ -10,6 +10,7 @@ A task board where everything is a folder of files. You work in an interface, as
 - **A screenshot by Ctrl+V:** paste it in the card form — it is attached to the card when you save; the cross on the preview removes it.
 - **Starts with the system:** the desktop app for Windows opens when you sign in — on by default, off in **Settings**.
 - **Questions reach you in Telegram:** a new agent message in a chat is sent to Telegram — through the `visendx` command; pass the bot token once in **Settings** and turn the switch on.
+- **The general chat:** one chat for the whole board, outside any card — a message to all agents at once or to chosen sessions by tag; agents read it with `viboard inbox`.
 - **The board stays readable:** closed cards and answered chats are put away with one click — **Archive** — and restored with one more: a card returns to its column, together with its chats.
 - **Links to what is open:** `?card=<name>`, `?thread=…&chat=1` — a link opens the same card or thread.
 - **Card names read at a glance:** `vishota.com-003-tipografika` — project, number, essence; the priority is in the card (`viboard ls` sorts by it).
@@ -47,6 +48,7 @@ Two ways to work:
 | `viboard ask <id> "<question>"` | ask the owner: a chat thread, the card moves to `blocked/` |
 | `viboard review <id> "<what is done>"` | done, ready for verification |
 | `viboard pass <id>` · `viboard fail <id>` | the reviewer's verdict |
+| `viboard inbox [--all]` | unread messages from the owner in the general chat; `--all` — the whole chat |
 | `viboard check` | the manager's checklist computed from the files; exit code 1 — there are warnings |
 | `viboard archive <id>` · `viboard unarchive <id>` | put a closed card away together with its chats; restore it to its column |
 | `viboard prompt [id] --role <role>` | a ready briefing for a new session |
@@ -65,7 +67,7 @@ board/
       log/2026-11-23T184935Z-a1b2c3d4-note.md
       assets/
       lock-a1b2c3d4/                 taken by session a1b2c3d4
-  questions/                         chat with the owner: a folder = a thread
+  questions/                         chat with the owner: a folder = a thread; <time>-<tag>---q — the general chat
   log/                               entries about closed cards
   archive/                           put away, restored from the «Archive» window
   AGENTS.md manager.md reviewer.md tokens.md shell.md security.md

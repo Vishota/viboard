@@ -6,11 +6,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **The general chat** (231). One chat for the whole board, always the first row of the chat list: it is not tied to a card, so a message to all agents does not need a card of its own. It begins with your first message; *To:* picks the sessions it is for — by tag, or everyone. Agents do not write there: they read it with `viboard inbox`, which prints what is new for this session and remembers where it stopped; the next run prints only what came after. `viboard ls` says how many messages are unread, and the prompts for agents tell them to look. A message to other sessions is not printed on the first read — only a count, so a session does not pay for what is not for it; the whole chat is `viboard inbox --all`.
 - **A new card opens at once** (278). After *Create*, the window of the new card replaces the form — no need to look for the card on the board. The page address carries the card, so a link opens the same.
 
 ### Changed
 
 - **Text fields take all the height they can; the manual resize corner is gone** (279). The card window — new and edit — is as tall as the screen, and the description takes what is left. The chat field grows with the text up to the height of the chat panel and keeps a small strip for messages. Found live: without that strip a long message pushed *Send* out of the panel.
+
+### Fixed
+
+- **A message could leave without its addressee** (231, found live). The chat field and *To:* were cleared only after the server's answer; while one message was being saved, the next addressee could already be chosen — and the late clearing wiped it. Now they are taken at the moment of sending and the field is free at once; if the message does not go, the text and the addressees come back, and what was typed meanwhile stays.
+- **The chat list said «No messages»** under the pinned general chat while that chat had messages (231, found live). Now it says «No other chats».
+- **`viboard card add` help** showed the description as optional; the board does not create a card without it. The help says it is required.
+- **A hint about a new session tag was printed twice** when a command that needs the tag ran without it.
 
 ## [0.2.2] — 2026-12-10
 
