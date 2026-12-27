@@ -6,7 +6,16 @@ import { join } from 'node:path';
 import { archiveCard, archiveThread, listArchive, unarchiveCard, unarchiveThread } from '../core/archive.js';
 import { autostartState, setAutostart, type Autostart } from '../core/autostart.js';
 import type { TelegramControl } from '../core/telegram.js';
-import { listCards, oneCard, readColumns, readEntries, readLabels, readProjects, summaryOf } from '../core/board.js';
+import {
+  listCards,
+  oneCard,
+  readColumns,
+  readDeviceProjects,
+  readEntries,
+  readLabels,
+  readProjects,
+  summaryOf,
+} from '../core/board.js';
 import { parseDoc } from '../core/frontmatter.js';
 import { installedProtocolVersion } from '../core/check.js';
 import { Fail } from '../core/errors.js';
@@ -94,7 +103,8 @@ export async function buildState(ctx: ApiContext): Promise<BoardState> {
     board: boardInfoAt(board),
     columns: readColumns(board),
     cards: listCards(board).map(summaryOf),
-    projects: readProjects(board),
+    // каталоги — глазами этого устройства (UD-73): путь из projects.local.yml побеждает
+    projects: readDeviceProjects(board),
     questions: listThreads(board),
     archive: listArchive(board),
     prompts: promptSet(ctx.promptContext),

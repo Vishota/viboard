@@ -23,6 +23,9 @@ export const AGENT_BODY_MARK = '**Автор карточки — агент**';
 
 /** Настройки синхронизации с git (карточка 049): на устройстве, в gitignore доски. */
 export const SYNC_SETTINGS = 'sync.json';
+/** Каталоги проектов на этом устройстве (UD-73): та же форма, что projects.yml, в gitignore доски — доска ездит
+ *  между машинами через git, а путь одной машины не годится другой. */
+export const LOCAL_PROJECTS_FILE = 'projects.local.yml';
 /** Архив (карточка 168): вне колонок — ls, check и счётчики его не видят. */
 export const ARCHIVE_DIR = 'archive';
 /** Frontmatter карточки в архиве: откуда она ушла и когда — восстановление идёт туда же. */
@@ -36,6 +39,8 @@ export const LEGACY_OWNER = 'ui-owner';
 /** lock-<тег> — папка в карточке; её наличие = «занято». Имя видимое: `ls` показывает его без -a. */
 export const LOCK = 'lock-';
 export const LEGACY_LOCK = '.lock-';
+/** Что остаётся на устройстве, когда доска уходит в git: строки .gitignore доски. */
+export const DEVICE_ONLY_FILES = [`${LOCK}*/`, `${LEGACY_LOCK}*/`, SYNC_SETTINGS, LOCAL_PROJECTS_FILE] as const;
 export const LOCK_STALE_MS = 24 * 3600e3;
 export const WIP_LIMIT = 2;
 
