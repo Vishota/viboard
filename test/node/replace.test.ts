@@ -1,7 +1,7 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import process from 'node:process';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -52,10 +52,11 @@ describe('аргументы временной копии (UD-68)', () => {
   });
 
   it('из своей папки во временном каталоге: папка установки, файл-лаунчер и остальные параметры', () => {
+    // ожидание — тот же resolve, что в коде: на Linux и macOS путь Windows-диска не абсолютный (найдено на Linux, UD-73)
     expect(
       replaceArgs([exec, '--board', 'x', '--replace', install, '--launcher', 'e:\\dl\\viboard.exe'], exec, home),
     ).toEqual({
-      args: { install, launcher: 'e:\\dl\\viboard.exe', payload, args: ['--board', 'x'] },
+      args: { install, launcher: resolve('e:\\dl\\viboard.exe'), payload, args: ['--board', 'x'] },
     });
   });
 
