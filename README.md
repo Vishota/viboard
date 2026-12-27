@@ -19,6 +19,12 @@ A task board where everything is a folder of files. You work in an interface, as
 
 **Repository:** <https://github.com/Vishota/viboard> — the guide, use cases and issues. Questions and bug reports: <https://github.com/Vishota/viboard/issues>. What changed — [CHANGELOG](CHANGELOG.md).
 
+## Screenshots
+
+![The board: columns, cards with labels and priorities, the chat counter](docs/screenshots/board.png)
+
+![The Agent window: the line to paste into your agent, and briefings for the Executor, the Reviewer and the Manager](docs/screenshots/agent.png)
+
 ## Quick start
 
 Requires Node.js 20.19+ or 22.12+.
@@ -162,4 +168,4 @@ GPL-3.0-only — see [LICENSE](LICENSE). Copyright © 2026 Vishota. The original
 
 ## Status
 
-0.1.0 — a working version, not published to npm yet.
+0.2.2 in the repository (the desktop build); on npm, `npx viboard` installs 0.2.1. What changed is in the [CHANGELOG](CHANGELOG.md).
