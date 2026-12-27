@@ -58,6 +58,7 @@ Two ways to work:
 | `viboard check` | the manager's checklist computed from the files; exit code 1 — there are warnings |
 | `viboard archive <id>` · `viboard unarchive <id>` | put a closed card away together with its chats; restore it to its column |
 | `viboard prompt [id] --role <role>` | a ready briefing for a new session |
+| `viboard project` | the projects and their folders on this device; `viboard project set <id> <path>` — the folder of a project on this device, `unset <id>` — the folder of the board again |
 | `viboard shell` | shell commands for the current OS |
 
 The full list is in `viboard help`. The protocol for agents lives in the board root: `AGENTS.md`.
@@ -67,6 +68,7 @@ The full list is in `viboard help`. The protocol for agents lives in the board r
 ```
 board/
   columns.yml  projects.yml          columns from left to right; projects: id → name and work folder
+  projects.local.yml                  this device's project folders — a path here wins; not in git
   backlog/ todo/ doing/ blocked/ review/ done/
     vishota.com-003-tipografika/
       README.md                      frontmatter + task text (written by the owner)
@@ -112,6 +114,8 @@ Public mode is impossible without a password. One sign-in, the session lives for
 When the board folder is a git repository of its own, viboard keeps it in sync: every change — yours or an agent's — is committed and pushed, and changes from other devices are pulled (about every 10 seconds while the interface is open). Open **Board** to connect a remote repository, switch either direction off, or sync by hand.
 
 Clone the repository on a second device and run `viboard board set <path>`.
+
+The board travels; the project folders do not — a path of one machine does not fit another. Name the folders on the new device: `viboard project set <id> <path>` for each project (`viboard project` lists them and says where each path comes from). They live in `projects.local.yml` — a file of the device, not in git. Where the file does not name a project, the folder is taken from `projects.yml`, so a board on one device works as before.
 
 A conflict (the same file changed on two devices) never blocks the board: the pull is undone, the device keeps its changes, and the header shows **Sync conflict**. Press *Copy prompt for the agent* — the agent resolves the conflict, and the next sync goes through by itself. Locks are not stored in git.
 

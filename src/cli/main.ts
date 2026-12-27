@@ -32,6 +32,7 @@ import {
   cmdUnarchive,
   cmdUnblock,
 } from './manage.js';
+import { cmdProject } from './project.js';
 import { cmdAccess, cmdInit, cmdUi } from './setup.js';
 import { say, sayError } from './io.js';
 
@@ -93,7 +94,14 @@ By hand
 Board folder
   viboard board                            where the board is and which folder is the default
   viboard board set <path>                 make an existing board the default
-  viboard board move <path> [--force]     move the board to another folder (refuses while agents hold locks)`;
+  viboard board move <path> [--force]     move the board to another folder (refuses while agents hold locks)
+
+Project folders
+      the board is shared through git, the folders are not: a path of one machine does not fit another
+  viboard project                         projects and their folders on this device
+  viboard project set <id> <path>         the folder of the project on this device: projects.local.yml, not in git;
+                                         it wins over projects.yml
+  viboard project unset <id>              the folder of projects.yml again`;
 
 type Handler = (args: Args) => number | Promise<number>;
 
@@ -103,6 +111,7 @@ const COMMANDS: Record<string, Handler> = {
   public: (args) => cmdAccess(args, true),
   local: (args) => cmdAccess(args, false),
   board: cmdBoard,
+  project: cmdProject,
   session: cmdSession,
   ls: cmdLs,
   inbox: cmdInbox,
