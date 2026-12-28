@@ -2,7 +2,7 @@
 // проекты, сообщения), менеджера (mv, unblock). Каждая операция либо оставляет доску целостной, либо не начинается.
 
 import { mkdirSync, readdirSync, rmSync, statSync } from 'node:fs';
-import { extname, join } from 'node:path';
+import { extname, join, resolve } from 'node:path';
 import {
   assertAlive,
   expectedName,
@@ -12,6 +12,7 @@ import {
   readCardDoc,
   readColumns,
   readLabels,
+  readLocalPaths,
   readProjects,
   writeColumns,
   writeLabels,
@@ -24,6 +25,7 @@ import {
   ARCHIVE_DIR,
   LABEL_RE,
   LEGACY_LOCK,
+  LOCAL_PROJECTS_FILE,
   LOCK,
   LOCK_STALE_MS,
   OWNER,
@@ -39,6 +41,7 @@ import {
   type LogKind,
   type Verdict,
 } from './names.js';
+import { ensureDeviceFilesIgnored } from './sync.js';
 import type { Card, CardInput, CardPatch, Project } from './types.js';
 
 export function requireText(text: string | undefined, what: string): string {
@@ -246,6 +249,48 @@ export function addProject(board: string, input: { id?: string; name: string; pa
   if (projects.some((p) => p.id === id)) throw new Fail(`project «${id}» already exists`);
   const project: Project = { id, name, path: input.path?.trim() ?? '' };
   writeProjects(board, [...projects, project]);
+  return project;
+}
+
+// --- каталоги проектов на этом устройстве (UD-73): файл устройства, путь из него побеждает ---
+
+const projectOrFail = (board: string, id: string): Project => {
+  const project = readProjects(board).find((p) => p.id === id);
+  if (!project) throw new Fail(`project «${id}» is not in projects.yml — viboard project lists the projects`);
+  return project;
+};
+
+/** Сначала gitignore, потом файл: синхронизация доски не успеет утащить путь этой машины в репозиторий.
+ *  Последняя запись снята — файла нет: пустой файл ничего не значит. */
+function writeLocalPaths(board: string, paths: Map<string, string>): void {
+  const file = join(board, LOCAL_PROJECTS_FILE);
+  if (paths.size === 0) {
+    rmSync(file, { force: true });
+    return;
+  }
+  const head =
+    '# Project folders on this device: the same form as projects.yml, a path here wins over it. Not in git.\n';
+  const body = [...paths].map(([id, path]) => `${id}:\n  path: ${JSON.stringify(path)}\n`).join('');
+  ensureDeviceFilesIgnored(board);
+  writeAtomic(file, `${head}\n${body}`);
+}
+
+/** Каталог проекта на этом устройстве — projects.local.yml; проекты без записи работают по projects.yml. */
+export function setProjectPath(board: string, id: string, path: string): Project {
+  const project = projectOrFail(board, id);
+  const folder = path.trim();
+  if (folder === '') throw new Fail('the folder is required: viboard project set <id> <path>');
+  const paths = readLocalPaths(board);
+  paths.set(id, resolve(folder));
+  writeLocalPaths(board, paths);
+  return { ...project, path: resolve(folder) };
+}
+
+/** Снова путь доски: запись устройства о проекте снимается. */
+export function unsetProjectPath(board: string, id: string): Project {
+  const project = projectOrFail(board, id);
+  const paths = readLocalPaths(board);
+  if (paths.delete(id)) writeLocalPaths(board, paths);
   return project;
 }
 

@@ -13,6 +13,7 @@ import {
   LABEL_RE,
   ID_RE,
   LEGACY_LOCK,
+  LOCAL_PROJECTS_FILE,
   LOCK,
   cardName,
   parseCardName,
@@ -75,9 +76,7 @@ export function writeLabels(board: string, labels: string[]): void {
   writeAtomic(join(board, LABELS_FILE), head + labels.map((name) => `- ${name}`).join('\n') + '\n');
 }
 
-export function readProjects(board: string): Project[] {
-  const text = readText(join(board, 'projects.yml'));
-  if (text === null) return [];
+function parseProjects(text: string): Project[] {
   const out: Project[] = [];
   let cur: Project | null = null;
   for (const line of text.split(/\r?\n/)) {
@@ -96,8 +95,31 @@ export function readProjects(board: string): Project[] {
   return out;
 }
 
+/** Проекты доски — только projects.yml: так их перечитывает и перезаписывает addProject, путь устройства
+ *  не должен попасть в общий файл. Глазами этого устройства — readDeviceProjects. */
+export function readProjects(board: string): Project[] {
+  const text = readText(join(board, 'projects.yml'));
+  return text === null ? [] : parseProjects(text);
+}
+
+/** Каталоги проектов на этом устройстве (UD-73): id → путь из projects.local.yml; файла нет — пусто. */
+export function readLocalPaths(board: string): Map<string, string> {
+  const text = readText(join(board, LOCAL_PROJECTS_FILE));
+  return new Map((text === null ? [] : parseProjects(text)).map((p) => [p.id, p.path]));
+}
+
+/** Проекты глазами этого устройства (UD-73): путь из projects.local.yml побеждает; проекта в нём нет — путь доски. */
+export function readDeviceProjects(board: string): Project[] {
+  const local = readLocalPaths(board);
+  return readProjects(board).map((p) => {
+    const path = local.get(p.id);
+    return path === undefined ? p : { ...p, path };
+  });
+}
+
 export function writeProjects(board: string, projects: Project[]): void {
-  const head = '# Board projects: id → name, path. path is the directory where an agent works on the project cards.\n';
+  const head =
+    '# Board projects: id → name, path. path is the directory where an agent works on the project cards.\n# A device with its own folder keeps it in projects.local.yml — that path wins.\n';
   const body = projects
     .map((p) => `${p.id}:\n  name: ${JSON.stringify(p.name)}\n  path: ${JSON.stringify(p.path)}\n`)
     .join('\n');

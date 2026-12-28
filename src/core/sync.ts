@@ -4,8 +4,8 @@
 
 import { execFile } from 'node:child_process';
 import { join, resolve } from 'node:path';
-import { readText, writeAtomic } from './fs.js';
-import { SYNC_SETTINGS, utcStamp } from './names.js';
+import { isRealFile, readText, writeAtomic } from './fs.js';
+import { DEVICE_ONLY_FILES, SYNC_SETTINGS, utcStamp } from './names.js';
 import type { SyncInfo, SyncSettings } from './types.js';
 
 export const CONFLICT_HINT =
@@ -24,6 +24,20 @@ export function writeSyncSettings(board: string, settings: Partial<SyncSettings>
   const next = { ...readSyncSettings(board), ...settings };
   writeAtomic(join(board, SYNC_SETTINGS), `${JSON.stringify(next, null, 2)}\n`);
   return next;
+}
+
+/** Файлы устройства — в .gitignore доски. Тот писался один раз, при создании, и доска постарше не получала новых
+ *  строк: `sync.json` такой доски уезжал в репозиторий (найдено по UD-73). Здесь дописывается недостающее — при init
+ *  и перед записью файла устройства; своё содержимое .gitignore не трогается. */
+export function ensureDeviceFilesIgnored(board: string): void {
+  const file = join(board, '.gitignore');
+  const text = readText(file) ?? '';
+  const lines = text.split(/\r?\n/u).map((line) => line.trim());
+  const missing = DEVICE_ONLY_FILES.filter((entry) => !lines.includes(entry));
+  if (missing.length === 0 && isRealFile(file)) return;
+  const eol = text.includes('\r\n') ? '\r\n' : '\n';
+  const kept = text === '' || text.endsWith('\n') ? text : `${text}\n`;
+  writeAtomic(file, `${kept}${missing.join(eol)}${eol}`);
 }
 
 /** Совет git («hint: …» и его продолжения

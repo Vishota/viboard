@@ -22,6 +22,8 @@ CLI: `npx viboard <command>` (below — `viboard`; `viboard help` lists every co
 <board>/
   columns.yml                  columns from left to right
   projects.yml                 projects: id → name, path (where to work)
+  projects.local.yml           this device's project folders — a path here wins; not in git: the board travels
+                               between machines, a folder of one machine does not fit another
   labels.yml                   known labels; a card takes them in its frontmatter
   backlog/ todo/ doing/ blocked/ review/ done/    columns = statuses
   questions/                   chat threads with the owner
@@ -51,6 +53,7 @@ Status: `backlog` — the task is not ready · `todo` — ready to take · `doin
 
 ## Working
 
+- **Where to work:** the project's folder is named in `projects.local.yml` when the file names the project, otherwise in `projects.yml`; `viboard project` lists the folders of this device. The folder of another machine is not yours — a path that does not exist here means the owner has not named it yet: ask, do not guess. `viboard project set <id> <path>` is run when the owner names the folder.
 - Worth remembering later — `viboard note <id> "<1–3 lines>"`.
 - **The general chat.** The owner writes there without interrupting anyone: what to do next, or just a note. A message is addressed to session tags or to everyone, and every session sees all of them — a message to other sessions is general conversation: it may not be for you. `viboard inbox` prints what is unread for your tag and marks it read; `viboard ls` shows how many are unread; `viboard inbox --all` prints the whole chat and marks nothing. Agents do not write in the general chat — their answer is the work and the entries of the card.
 - Labels live in the card's frontmatter: `labels: [agent, v0.2.0]`. A card you create with `viboard card add` always gets `agent` — state it explicitly anyway: `--label agent`; other labels — `--label "bug,v0.2.0"`. A version label (`v0.2.0`) filters the board in the interface and is found without opening cards: `rg -l "v0.2.0" <board> -g README.md`. A card without `agent` was written by the owner.
