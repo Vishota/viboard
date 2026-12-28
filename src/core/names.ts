@@ -288,11 +288,39 @@ export interface EntryName {
   card: string;
 }
 
-/** Разбор имени записи лога либо null — имя вне формата. */
-export function parseEntryName(file: string): EntryName | null {
+/** Длина тега — как в `P.tag`: 2–12 знаков. */
+const TAG_MIN = 2;
+const TAG_MAX = 12;
+const TAG_RE = new RegExp(`^${P.tag}$`);
+const ID_KIND_RE = new RegExp(`^(${ID})-(${LOG})\\.md$`);
+
+/**
+ * Разбор имени записи лога либо null — имя вне формата.
+ *
+ * Имя записи в log/ доски (`<время>-<тег>-<id>-<тип>.md`) неоднозначно: тег бывает до 12 знаков и содержит
+ * цифры и дефисы, а id начинается с цифр. «…-cd3fb385-286-280-slug-done.md» — тег «cd3fb385», id «286-280-slug»,
+ * но жадный тег забирает «-286», и остаётся id «280-slug»: карточка не находит свою запись (`check` предупреждает
+ * «no entry in the board log/», лента теряет название карточки). Известные id карточек — `known` — снимают выбор:
+ * берётся разбор, чей id есть среди них. Без подсказки — прежний жадный разбор.
+ */
+export function parseEntryName(file: string, known?: Iterable<string>): EntryName | null {
   const card = CARD_ENTRY_RE.exec(file);
   if (card?.[1] && card[2] && card[3]) return { time: card[1], tag: card[2], card: '', kind: card[3] as LogKind };
   const board = BOARD_ENTRY_RE.exec(file);
   if (!board?.[1] || !board[2] || !board[3] || !board[4]) return null;
-  return { time: board[1], tag: board[2], card: board[3], kind: board[4] as LogKind };
+  const greedy: EntryName = { time: board[1], tag: board[2], card: board[3], kind: board[4] as LogKind };
+  if (known === undefined) return greedy;
+  const ids = new Set(known);
+  if (ids.has(greedy.card)) return greedy;
+  // тег короче жадного — граница тега и id переезжает влево
+  const rest = file.slice(board[1].length + 1);
+  for (let n = TAG_MIN; n <= TAG_MAX && n < rest.length; n += 1) {
+    const tag = rest.slice(0, n);
+    if (!TAG_RE.test(tag)) continue;
+    const other = ID_KIND_RE.exec(rest.slice(n + 1));
+    if (other?.[1] && other[2] && ids.has(other[1])) {
+      return { time: board[1], tag, card: other[1], kind: other[2] as LogKind };
+    }
+  }
+  return greedy;
 }

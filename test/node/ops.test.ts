@@ -306,6 +306,20 @@ describe('чек-лист менеджера и лента', () => {
     expect(texts.filter((t) => t.startsWith('error:'))).toHaveLength(0);
   });
 
+  it('карточка со слагом из цифр в начале, закрытая вердиктом, находит свою запись в log/ доски; лента знает название', async () => {
+    const board = await fresh();
+    const c = card(board, '280 после релиза');
+    expect(c.slug).toBe('280-posle-reliza');
+    moveCard(board, c.id, 'review');
+    verdictPass(board, c.id, 'aaaa1111', 'прогон воспроизведён', { now: T0 });
+    // запись «…-aaaa1111-001-280-posle-reliza-done.md»: жадный тег читал бы id как «280-posle-reliza»
+    const texts = checkBoard(board, { protocolVersion: '0.1.0-test' }).map((f) => `${f.level}: ${f.text}`);
+    expect(texts.some((t) => t.includes(`${c.name}: no entry in the board log/`))).toBe(false);
+    const item = timeline(board).find((i) => i.type === 'done' && i.card === c.id);
+    expect(item?.title).toBe(c.title);
+    expect(item?.tag).toBe('aaaa1111');
+  });
+
   it('имя ≠ frontmatter — замечание; fixBoard переименовывает', async () => {
     const board = await fresh();
     const a = card(board, 'Сбитое имя');

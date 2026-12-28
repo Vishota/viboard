@@ -19,6 +19,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **The chat list said «No messages»** under the pinned general chat while that chat had messages (231, found live). Now it says «No other chats».
 - **`viboard card add` help** showed the description as optional; the board does not create a card without it. The help says it is required.
 - **A hint about a new session tag was printed twice** when a command that needs the tag ran without it.
+- **`viboard check` warned about a done card whose id begins with digits** (found on the vishota.com board). A board log entry like `2026-12-25T200759Z-cd3fb385-286-280-posle-reliza-…-done.md` was read with the tag `cd3fb385-286` and the card `280-…`: the check asked to return to review a card that lies in `done/` with a valid pass, and the feed lost the card title. The ids of the cards on the board resolve «tag or id»; other entry names are read as before.
 
 ## [0.2.3] — 2026-12-28
 
