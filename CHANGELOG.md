@@ -26,7 +26,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - **A project folder belongs to a device, not to the board** (UD-73). `projects.yml` travels with the board through git, but the folder of a project is written differently on every machine: a board made on Windows sent every agent on a Linux machine to `E:\proj\…`. Now each device keeps its own folders in `projects.local.yml` — the same form, not in git — and a path there wins. `viboard project set <id> <path>` names the folder on this device, `viboard project unset <id>` returns the folder of the board, `viboard project` lists the projects with the folder of this device. Where the file does not name a project, the folder is taken from `projects.yml`, so a board on one device works as before. The protocol says where to look.
 - **The `.gitignore` of an existing board gets the lines of the device's files** (UD-73, found on the way). It was written once, at creation, so a board older than git sync never received the `sync.json` line — and the settings of a device went to the repository. The missing lines are added at `viboard init` and before a device file is written; what the owner wrote there stays as it is.
-- **The test suite failed on Linux and macOS**: a test expected a Windows path to stay as it is on every OS.
+- **The test suite failed on Linux**: a test expected a Windows path to stay as it is on every OS. On macOS the same test falls for another reason — the temp folder of the runner and its real path do not match; not touched here.
 
 ## [0.2.2] — 2026-12-10
 
