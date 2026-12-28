@@ -38,6 +38,14 @@ export function checkBoard(board: string, options: CheckOptions): Finding[] {
   const byId = new Map(cards.map((c) => [c.id, c]));
   const threads = listThreads(board);
   const boardLog = listFiles(join(board, 'log'));
+  // id карточек — подсказка разбору имён: тег в имени жадный и при id из цифр в начале слага съедает его номер
+  const cardIds = cards.map((c) => c.id);
+  const boardDone = new Set(
+    boardLog.flatMap((f) => {
+      const e = parseEntryName(f, cardIds);
+      return e?.kind === 'done' ? [e.card] : [];
+    }),
+  );
 
   const installed = installedProtocolVersion(board);
   if (installed === null) add('warn', 'the board has no AGENTS.md (protocol) — viboard init --update-protocol');
@@ -78,13 +86,7 @@ export function checkBoard(board: string, options: CheckOptions): Finding[] {
     if (c.column === 'review' && !readEntries(c).some((e) => e.verdict === 'pass' || e.verdict === 'fail')) {
       add('info', `${at}: waiting for a reviewer → viboard prompt ${c.id} --role reviewer`);
     }
-    if (
-      c.column === 'done' &&
-      !boardLog.some((f) => {
-        const e = parseEntryName(f);
-        return e?.kind === 'done' && e.card === c.id;
-      })
-    ) {
+    if (c.column === 'done' && !boardDone.has(c.id)) {
       add('warn', `${at}: no entry in the board log/ → viboard mv ${c.id} doing`);
     }
     if (c.column === 'blocked') {

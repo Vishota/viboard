@@ -93,6 +93,39 @@ describe('parseEntryName', () => {
     });
   });
 
+  it('запись доски с цифрами в начале слага id: известные id карточек снимают неоднозначность «тег / id»', () => {
+    const file = '2026-12-25T200759Z-cd3fb385-286-280-posle-reliza-gonka-otsenki-i-done.md';
+    // без подсказки — жадный тег забирает «-286» (прежний разбор, имя то же)
+    expect(parseEntryName(file)).toMatchObject({ tag: 'cd3fb385-286', card: '280-posle-reliza-gonka-otsenki-i' });
+    expect(parseEntryName(file, ['286-280-posle-reliza-gonka-otsenki-i'])).toEqual({
+      time: '2026-12-25T200759Z',
+      tag: 'cd3fb385',
+      card: '286-280-posle-reliza-gonka-otsenki-i',
+      kind: 'done',
+    });
+    // того же тег владельца (owner) — та же неоднозначность
+    const own = '2026-12-25T013300Z-owner-286-280-posle-reliza-gonka-otsenki-i-note.md';
+    expect(parseEntryName(own)).toMatchObject({ tag: 'owner-286', card: '280-posle-reliza-gonka-otsenki-i' });
+    expect(parseEntryName(own, ['286-280-posle-reliza-gonka-otsenki-i'])).toMatchObject({
+      tag: 'owner',
+      card: '286-280-posle-reliza-gonka-otsenki-i',
+      kind: 'note',
+    });
+    // id среди известных нет — прежний разбор
+    expect(parseEntryName(file, ['999-drugaya'])).toMatchObject({ card: '280-posle-reliza-gonka-otsenki-i' });
+    // обычное имя с подсказкой не меняется; запись карточки подсказку игнорирует
+    expect(
+      parseEntryName('2026-11-23T184935Z-71f93fa9-001-proverit-tipografiku-done.md', ['001-proverit-tipografiku']),
+    ).toEqual({
+      time: '2026-11-23T184935Z',
+      tag: '71f93fa9',
+      card: '001-proverit-tipografiku',
+      kind: 'done',
+    });
+    expect(parseEntryName('2026-11-23T184935Z-7c1ed096-note.md', ['001-x'])?.card).toBe('');
+    expect(parseEntryName('.gitkeep', ['001-x'])).toBeNull();
+  });
+
   it('имя вне формата — null', () => {
     expect(parseEntryName('.gitkeep')).toBeNull();
     expect(parseEntryName('note.md')).toBeNull();

@@ -39,8 +39,9 @@ export function timeline(board: string, limit = 30): FeedItem[] {
     }
   }
   const byId = new Map(cards.map((c) => [c.id, c]));
+  const cardIds = cards.map((c) => c.id);
   for (const f of listFiles(join(board, 'log'))) {
-    const e = parseEntryName(f);
+    const e = parseEntryName(f, cardIds);
     if (!e || e.card === '') continue;
     const doc = parseDoc(readText(join(board, 'log', f)) ?? '');
     items.push({
